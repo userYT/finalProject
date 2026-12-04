@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useToast } from './Toast';
 import './Modal.css';
 
 export default function AddApplicationModal({ onClose, onSave, season }) {
@@ -16,10 +17,12 @@ export default function AddApplicationModal({ onClose, onSave, season }) {
     setForm({ ...form, [field]: value });
   };
 
+  const { addToast } = useToast();
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.company.trim() || !form.position.trim()) {
-      alert('Company and Position are required');
+      addToast('Company and Position are required', { type: 'error' });
       return;
     }
     onSave(form);

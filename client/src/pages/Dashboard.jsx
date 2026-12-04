@@ -1,11 +1,14 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/Toast';
 import api from '../api';
 import Navbar from '../components/Navbar';
 import ThisWeek from '../components/ThisWeek';
 import Board from '../components/Board';
 import AddApplicationModal from '../components/AddApplicationModal';
 import ApplicationModal from '../components/ApplicationModal';
+import ConfirmModal from '../components/ConfirmModal';
+import PromptModal from '../components/PromptModal';
 import './Dashboard.css';
 
 const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer'];
@@ -21,6 +24,10 @@ export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('All types');
   const [locationFilter, setLocationFilter] = useState('All locations');
+  const [showSeasonPrompt, setShowSeasonPrompt] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const undoTimerRef = useRef(null);
+  const { addToast } = useToast();
 
   useEffect(() => {
     loadSeasons();
@@ -51,15 +58,15 @@ export default function Dashboard() {
     setLoading(false);
   };
 
-  const handleAddSeason = async () => {
-    const name = prompt('Enter season name (e.g. Spring 2027):');
-    if (!name) return;
+  const handleAddSeason = async (name) => {
     try {
       const { data } = await api.post('/seasons', { name });
       setSeasons([data, ...seasons]);
       setActiveSeason(data);
+      setShowSeasonPrompt(false);
+      addToast(`Season "${name}" created`);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to add season');
+      addToast(err.response?.data?.error || 'Failed to add season', { type: 'error' });
     }
   };
 
@@ -68,8 +75,9 @@ export default function Dashboard() {
       const { data } = await api.post('/applications', { ...appData, season_id: activeSeason.id });
       setApplications([data, ...applications]);
       setShowAddModal(false);
+      addToast(`${appData.company} added to ${appData.status}`);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to add application');
+      addToast(err.response?.data?.error || 'Failed to add application', { type: 'error' });
     }
   };
 
@@ -78,23 +86,53 @@ export default function Dashboard() {
       await api.put(`/applications/${id}`, updates);
       await loadApplications();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to update');
+      addToast(err.response?.data?.error || 'Failed to update', { type: 'error' });
     }
   };
 
-  const handleDeleteApplication = async (id) => {
-    if (!confirm('Delete this application?')) return;
-    try {
-      await api.delete(`/applications/${id}`);
-      setApplications(applications.filter((a) => a.id !== id));
-      setSelectedApp(null);
-    } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete');
-    }
+  const requestDeleteApplication = (id) => {
+    const app = applications.find((a) => a.id === id);
+    setDeleteConfirm({ id, company: app?.company || 'this application' });
+  };
+
+  const handleDeleteApplication = async () => {
+    const { id, company } = deleteConfirm;
+    const deletedApp = applications.find((a) => a.id === id);
+    setDeleteConfirm(null);
+    setSelectedApp(null);
+    setApplications((prev) => prev.filter((a) => a.id !== id));
+
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+
+    let undone = false;
+    addToast(`"${company}" deleted`, {
+      type: 'info',
+      duration: 6000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          undone = true;
+          setApplications((prev) => [deletedApp, ...prev]);
+          addToast(`"${company}" restored`);
+        },
+      },
+    });
+
+    undoTimerRef.current = setTimeout(async () => {
+      if (undone) return;
+      try {
+        await api.delete(`/applications/${id}`);
+      } catch (err) {
+        addToast(err.response?.data?.error || 'Failed to delete from server', { type: 'error' });
+        setApplications((prev) => [deletedApp, ...prev]);
+      }
+    }, 5000);
   };
 
   const handleStatusChange = async (appId, newStatus) => {
+    const app = applications.find((a) => a.id === appId);
     await handleUpdateApplication(appId, { status: newStatus });
+    if (app) addToast(`${app.company} moved to ${newStatus}`);
   };
 
   const filteredApps = useMemo(() => {
@@ -126,7 +164,7 @@ export default function Dashboard() {
         seasons={seasons}
         activeSeason={activeSeason}
         onSeasonChange={setActiveSeason}
-        onAddSeason={handleAddSeason}
+        onAddSeason={() => setShowSeasonPrompt(true)}
         onAddApplication={() => setShowAddModal(true)}
       />
 
@@ -199,8 +237,30 @@ export default function Dashboard() {
           application={selectedApp}
           onClose={() => setSelectedApp(null)}
           onUpdate={handleUpdateApplication}
-          onDelete={handleDeleteApplication}
+          onDelete={requestDeleteApplication}
           onRefresh={refreshSelectedApp}
+        />
+      )}
+
+      {showSeasonPrompt && (
+        <PromptModal
+          title="New season"
+          message="Give it a name so you can track each recruiting cycle separately."
+          placeholder="e.g. Spring 2027"
+          confirmLabel="Create season"
+          onConfirm={handleAddSeason}
+          onCancel={() => setShowSeasonPrompt(false)}
+        />
+      )}
+
+      {deleteConfirm && (
+        <ConfirmModal
+          title="Delete application?"
+          message={`"${deleteConfirm.company}" and all its interview notes, documents and reminders will be removed. You can undo this for a few seconds after confirming.`}
+          confirmLabel="Delete"
+          danger
+          onConfirm={handleDeleteApplication}
+          onCancel={() => setDeleteConfirm(null)}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import api from '../api';
+import { useToast } from './Toast';
 import './Modal.css';
 
 const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer'];
@@ -16,6 +17,7 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
   const [reminderText, setReminderText] = useState('');
   const [reminderDate, setReminderDate] = useState('');
 
+  const { addToast } = useToast();
   const app = application;
 
   const handleStatusChange = async (newStatus) => {
@@ -45,8 +47,9 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
       setRoundName('');
       setRoundDate('');
       setRoundNotes('');
+      addToast('Round added');
     } catch (err) {
-      alert('Failed to add round');
+      addToast('Failed to add round', { type: 'error' });
     }
   };
 
@@ -55,8 +58,9 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
       await api.delete(`/applications/${app.id}/rounds/${roundId}`);
       const updated = { ...app, rounds: app.rounds.filter((r) => r.id !== roundId) };
       onRefresh(updated);
+      addToast('Round removed');
     } catch (err) {
-      alert('Failed to delete round');
+      addToast('Failed to delete round', { type: 'error' });
     }
   };
 
@@ -70,8 +74,9 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
       onRefresh(updated);
       setReminderText('');
       setReminderDate('');
+      addToast('Reminder set');
     } catch (err) {
-      alert('Failed to add reminder');
+      addToast('Failed to add reminder', { type: 'error' });
     }
   };
 
@@ -84,7 +89,7 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
       };
       onRefresh(updated);
     } catch (err) {
-      alert('Failed to update reminder');
+      addToast('Failed to update reminder', { type: 'error' });
     }
   };
 
@@ -99,8 +104,9 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
       });
       const updated = { ...app, documents: [...(app.documents || []), data] };
       onRefresh(updated);
+      addToast('File uploaded');
     } catch (err) {
-      alert('Failed to upload file');
+      addToast('Failed to upload file', { type: 'error' });
     }
   };
 
@@ -109,8 +115,9 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
       await api.delete(`/applications/${app.id}/documents/${docId}`);
       const updated = { ...app, documents: app.documents.filter((d) => d.id !== docId) };
       onRefresh(updated);
+      addToast('Document removed');
     } catch (err) {
-      alert('Failed to delete document');
+      addToast('Failed to delete document', { type: 'error' });
     }
   };
 
