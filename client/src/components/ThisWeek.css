@@ -1,0 +1,135 @@
+.this-week {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.this-week-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.this-week-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+  color: #1a1a1a;
+}
+
+.this-week-summary {
+  font-size: 14px;
+  color: #888;
+}
+
+.this-week-cards {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.week-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid #e8e5de;
+  border-radius: 12px;
+  min-width: 220px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.week-card:hover {
+  border-color: #ccc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.week-card-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 36px;
+}
+
+.week-card-month {
+  font-size: 11px;
+  font-weight: 600;
+  color: #d44;
+  text-transform: uppercase;
+}
+
+.week-card-day {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1;
+}
+
+.week-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.week-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.week-card-company {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.week-card-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.week-card-badge.deadline {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.week-card-badge.reminder {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.week-card-desc {
+  font-size: 13px;
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week-card-until {
+  font-size: 12px;
+  color: #999;
+}
+
+@media (max-width: 768px) {
+  .this-week {
+    padding: 16px;
+  }
+
+  .this-week-header {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .week-card {
+    min-width: 200px;
+  }
+}

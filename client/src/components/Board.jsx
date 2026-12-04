@@ -1,0 +1,67 @@
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import ApplicationCard from './ApplicationCard';
+import './Board.css';
+
+const STATUS_COLORS = {
+  'Wishlist': '#9ca3af',
+  'Applied': '#3b82f6',
+  'OA / Assessment': '#8b5cf6',
+  'Interviewing': '#f59e0b',
+  'Offer': '#22c55e',
+};
+
+export default function Board({ applications, statuses, onStatusChange, onSelectApp, onAddToColumn }) {
+  const columns = statuses.map((status) => ({
+    status,
+    apps: applications.filter((a) => a.status === status),
+  }));
+
+  const handleDragEnd = (result) => {
+    if (!result.destination) return;
+    const appId = parseInt(result.draggableId);
+    const newStatus = result.destination.droppableId;
+    onStatusChange(appId, newStatus);
+  };
+
+  return (
+    <DragDropContext onDragEnd={handleDragEnd}>
+      <div className="board">
+        {columns.map(({ status, apps }) => (
+          <div key={status} className="board-column">
+            <div className="column-header">
+              <span className="column-dot" style={{ background: STATUS_COLORS[status] }} />
+              <span className="column-title">{status}</span>
+              <span className="column-count">{apps.length}</span>
+              <button className="column-add" onClick={() => onAddToColumn(status)}>+</button>
+            </div>
+            <Droppable droppableId={status}>
+              {(provided, snapshot) => (
+                <div
+                  className={`column-cards ${snapshot.isDraggingOver ? 'dragging-over' : ''}`}
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                >
+                  {apps.map((app, index) => (
+                    <Draggable key={app.id} draggableId={String(app.id)} index={index}>
+                      {(provided, snapshot) => (
+                        <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          {...provided.dragHandleProps}
+                          className={snapshot.isDragging ? 'dragging' : ''}
+                        >
+                          <ApplicationCard app={app} onClick={() => onSelectApp(app)} />
+                        </div>
+                      )}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
+                </div>
+              )}
+            </Droppable>
+          </div>
+        ))}
+      </div>
+    </DragDropContext>
+  );
+}

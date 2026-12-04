@@ -1,0 +1,161 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: white;
+  border-bottom: 1px solid #e8e5de;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.nav-brand-icon {
+  display: flex;
+}
+
+.season-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.season-tab {
+  padding: 6px 14px;
+  border: 1px solid #e0ddd7;
+  border-radius: 20px;
+  background: white;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.season-tab:hover {
+  border-color: #ccc;
+}
+
+.season-tab.active {
+  background: #f5f0e8;
+  border-color: #d4cfc5;
+  color: #1a1a1a;
+  font-weight: 500;
+}
+
+.season-count {
+  background: #e8e5de;
+  color: #666;
+  font-size: 12px;
+  padding: 1px 7px;
+  border-radius: 10px;
+}
+
+.season-tab.active .season-count {
+  background: #d4cfc5;
+  color: #333;
+}
+
+.season-tab.add-season {
+  border-style: dashed;
+  color: #999;
+  font-size: 16px;
+  padding: 6px 12px;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-app-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  background: #2D4F3F;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.add-app-btn:hover {
+  background: #243f33;
+}
+
+.add-app-btn span {
+  font-size: 18px;
+}
+
+.user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #6366f1;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sign-out-btn {
+  padding: 6px 14px;
+  border: 1px solid #e0ddd7;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sign-out-btn:hover {
+  border-color: #ccc;
+  color: #333;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 10px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .season-tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .add-app-btn span:last-child {
+    display: none;
+  }
+
+  .add-app-btn span:first-child::after {
+    content: '';
+  }
+}
