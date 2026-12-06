@@ -216,3 +216,34 @@
     font-size: 28px;
   }
 }
+
+/* Auth additions */
+.login-hint {
+  font-size: 13px;
+  color: #6b6b6b;
+}
+
+.login-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdf3e7;
+  color: #7a4a12;
+  font-size: 14px;
+}
+
+.login-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #444;
+  cursor: pointer;
+  margin-top: -6px;
+}
+
+.login-remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2D4F3F;
+}

@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import ChangePasswordModal from './ChangePasswordModal';
 import './Navbar.css';
 
 export default function Navbar({ user, seasons, activeSeason, onSeasonChange, onAddSeason, onAddApplication }) {
   const { logout } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
 
   const getInitial = (name) => (name ? name.charAt(0).toUpperCase() : '?');
 
@@ -43,8 +46,10 @@ export default function Navbar({ user, seasons, activeSeason, onSeasonChange, on
         <div className="user-avatar" title={user?.name}>
           {getInitial(user?.name)}
         </div>
+        <button className="sign-out-btn" onClick={() => setShowPassword(true)}>Change password</button>
         <button className="sign-out-btn" onClick={logout}>Sign out</button>
       </div>
+      {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
     </nav>
   );
 }

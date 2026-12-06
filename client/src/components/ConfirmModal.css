@@ -69,3 +69,29 @@
 .prompt-input:focus {
   border-color: #2D4F3F;
 }
+
+/* Change password modal */
+.cp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.cp-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  margin-top: 8px;
+}
+
+.cp-hint {
+  font-size: 12px;
+  color: #6b6b6b;
+}
+
+.cp-error {
+  color: #c0392b;
+  font-size: 14px;
+  margin: 8px 0 0 0;
+}

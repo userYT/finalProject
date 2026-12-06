@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import './LoginPage.css';
 
@@ -9,22 +9,45 @@ export default function LoginPage() {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [notice, setNotice] = useState('');
   const { login, register } = useAuth();
+
+  // Show why the user was sent back here (e.g. the session expired).
+  useEffect(() => {
+    const msg = sessionStorage.getItem('authMessage');
+    if (msg) {
+      setNotice(msg);
+      sessionStorage.removeItem('authMessage');
+    }
+  }, []);
+
+  const switchMode = (signIn) => {
+    setIsSignIn(signIn);
+    setError('');
+    setNotice('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setNotice('');
+    if (!isSignIn) {
+      if (!name.trim()) {
+        setError('Please enter your name.');
+        return;
+      }
+      if (password.length < 8) {
+        setError('Password must be at least 8 characters.');
+        return;
+      }
+    }
     setLoading(true);
     try {
       if (isSignIn) {
-        await login(email, password);
+        await login(email.trim(), password, remember);
       } else {
-        if (!name.trim()) {
-          setError('Name is required');
-          setLoading(false);
-          return;
-        }
-        await register(email, password, name);
+        await register(email.trim(), password, name.trim(), remember);
       }
     } catch (err) {
       setError(err.response?.data?.error || 'Something went wrong');
@@ -77,23 +100,28 @@ export default function LoginPage() {
           <div className="login-tabs">
             <button
               className={`login-tab ${isSignIn ? 'active' : ''}`}
-              onClick={() => { setIsSignIn(true); setError(''); }}
+              type="button"
+              onClick={() => switchMode(true)}
             >
               Sign in
             </button>
             <button
               className={`login-tab ${!isSignIn ? 'active' : ''}`}
-              onClick={() => { setIsSignIn(false); setError(''); }}
+              type="button"
+              onClick={() => switchMode(false)}
             >
               Create account
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="login-form">
+            {notice && <p className="login-notice" role="status">{notice}</p>}
             {!isSignIn && (
               <div className="form-group">
-                <label>Name</label>
+                <label htmlFor="login-name">Name</label>
                 <input
+                  id="login-name"
+                  autoComplete="name"
                   type="text"
                   placeholder="Your name"
                   value={name}
@@ -102,8 +130,10 @@ export default function LoginPage() {
               </div>
             )}
             <div className="form-group">
-              <label>Email</label>
+              <label htmlFor="login-email">Email</label>
               <input
+                id="login-email"
+                autoComplete="email"
                 type="email"
                 placeholder="netid@illinois.edu"
                 value={email}
@@ -112,17 +142,30 @@ export default function LoginPage() {
               />
             </div>
             <div className="form-group">
-              <label>Password</label>
+              <label htmlFor="login-password">Password</label>
               <input
+                id="login-password"
                 type="password"
-                placeholder="Your password"
+                autoComplete={isSignIn ? 'current-password' : 'new-password'}
+                minLength={isSignIn ? undefined : 8}
+                placeholder={isSignIn ? 'Your password' : 'At least 8 characters'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              {!isSignIn && <span className="login-hint">At least 8 characters.</span>}
             </div>
 
-            {error && <p className="login-error">{error}</p>}
+            <label className="login-remember">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              Keep me signed in
+            </label>
+
+            {error && <p className="login-error" role="alert">{error}</p>}
 
             <button type="submit" className="login-submit" disabled={loading}>
               {loading ? 'Please wait...' : isSignIn ? 'Sign in' : 'Create account'}

@@ -1,8 +1,10 @@
 const express = require('express');
 const pool = require('../db/pool');
 const auth = require('../middleware/auth');
+const ownsApplication = require('../middleware/ownsApplication');
 
 const router = express.Router();
+// Every route below requires a signed-in user.
 router.use(auth);
 
 router.get('/', async (req, res) => {
@@ -42,6 +44,13 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    // The season must belong to this user (403 otherwise).
+    const season = await pool.query('SELECT user_id FROM seasons WHERE id = $1', [season_id]);
+    if (season.rows.length === 0) return res.status(404).json({ error: 'Season not found' });
+    if (season.rows[0].user_id !== req.userId) {
+      return res.status(403).json({ error: 'You do not have access to this season' });
+    }
+
     const result = await pool.query(
       `INSERT INTO applications (user_id, season_id, company, position, type, location, status, deadline, job_posting_url)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
@@ -57,7 +66,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', ownsApplication, async (req, res) => {
   const { company, position, type, location, status, deadline, job_posting_url } = req.body;
   try {
     const result = await pool.query(
@@ -74,7 +83,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', ownsApplication, async (req, res) => {
   try {
     const result = await pool.query(
       'DELETE FROM applications WHERE id = $1 AND user_id = $2 RETURNING id',
@@ -88,14 +97,11 @@ router.delete('/:id', async (req, res) => {
 });
 
 // Rounds
-router.post('/:id/rounds', async (req, res) => {
+router.post('/:id/rounds', ownsApplication, async (req, res) => {
   const { name, date, notes } = req.body;
   if (!name) return res.status(400).json({ error: 'Round name is required' });
 
   try {
-    const app = await pool.query('SELECT id FROM applications WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
-    if (app.rows.length === 0) return res.status(404).json({ error: 'Application not found' });
-
     const result = await pool.query(
       'INSERT INTO rounds (application_id, name, date, notes) VALUES ($1, $2, $3, $4) RETURNING *',
       [req.params.id, name, date || null, notes || '']
@@ -106,7 +112,7 @@ router.post('/:id/rounds', async (req, res) => {
   }
 });
 
-router.delete('/:id/rounds/:roundId', async (req, res) => {
+router.delete('/:id/rounds/:roundId', ownsApplication, async (req, res) => {
   try {
     await pool.query('DELETE FROM rounds WHERE id = $1 AND application_id = $2', [req.params.roundId, req.params.id]);
     res.json({ message: 'Deleted' });
@@ -116,14 +122,11 @@ router.delete('/:id/rounds/:roundId', async (req, res) => {
 });
 
 // Reminders
-router.post('/:id/reminders', async (req, res) => {
+router.post('/:id/reminders', ownsApplication, async (req, res) => {
   const { text, date } = req.body;
   if (!text) return res.status(400).json({ error: 'Reminder text is required' });
 
   try {
-    const app = await pool.query('SELECT id FROM applications WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
-    if (app.rows.length === 0) return res.status(404).json({ error: 'Application not found' });
-
     const result = await pool.query(
       'INSERT INTO reminders (application_id, text, date) VALUES ($1, $2, $3) RETURNING *',
       [req.params.id, text, date || null]
@@ -134,7 +137,7 @@ router.post('/:id/reminders', async (req, res) => {
   }
 });
 
-router.put('/:id/reminders/:remId', async (req, res) => {
+router.put('/:id/reminders/:remId', ownsApplication, async (req, res) => {
   const { is_done } = req.body;
   try {
     const result = await pool.query(
@@ -148,7 +151,7 @@ router.put('/:id/reminders/:remId', async (req, res) => {
   }
 });
 
-router.delete('/:id/reminders/:remId', async (req, res) => {
+router.delete('/:id/reminders/:remId', ownsApplication, async (req, res) => {
   try {
     await pool.query('DELETE FROM reminders WHERE id = $1 AND application_id = $2', [req.params.remId, req.params.id]);
     res.json({ message: 'Deleted' });

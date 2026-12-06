@@ -5,14 +5,22 @@ import LoginPage from './pages/LoginPage';
 import Dashboard from './pages/Dashboard';
 import './App.css';
 
-function ProtectedRoute({ children }) {
-  const { user } = useAuth();
-  return user ? children : <Navigate to="/" />;
+function AuthLoading() {
+  return <div className="auth-loading" role="status">Checking your session…</div>;
 }
 
+// Private pages: only for signed-in users. Others are sent to the sign-in page.
+function ProtectedRoute({ children }) {
+  const { user, checking } = useAuth();
+  if (checking) return <AuthLoading />;
+  return user ? children : <Navigate to="/" replace />;
+}
+
+// Sign-in page: signed-in users go straight to their board.
 function PublicRoute({ children }) {
-  const { user } = useAuth();
-  return user ? <Navigate to="/dashboard" /> : children;
+  const { user, checking } = useAuth();
+  if (checking) return <AuthLoading />;
+  return user ? <Navigate to="/dashboard" replace /> : children;
 }
 
 function App() {
@@ -23,6 +31,7 @@ function App() {
           <Routes>
             <Route path="/" element={<PublicRoute><LoginPage /></PublicRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
       </ToastProvider>
