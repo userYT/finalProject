@@ -1,0 +1,218 @@
+Role,Message
+
+User,"I already have a clickable prototype for my CS 409 job-application tracker (Kanban board with six stages, season switcher, detail view, filters). Now I need to pick the tech stack and start building. I have three questions:
+
+1. Database: should I use SQLite, PostgreSQL, or MongoDB? The app tracks applications with fields like company, position, status, type, location, deadline, notes, plus related data like interview rounds, uploaded documents, and reminders.
+
+2. Frontend framework: the course used React in the devlabs. Should I stick with plain React (Vite), or use Next.js or something else?
+
+3. Can you scaffold the project based on my prototype so I have a working skeleton to build on? I want to understand the structure before I start adding features."
+
+Claude,"Good questions. Let me go through each one.
+
+**1. Database: PostgreSQL**
+Your data is clearly relational: a user has seasons, a season has applications, an application has interview rounds, documents, and reminders. These are all one-to-many relationships with foreign keys. PostgreSQL handles this naturally with JOIN queries, and it enforces referential integrity so you cannot accidentally orphan a document when an application is deleted (CASCADE). MongoDB would work, but you would end up writing your own consistency checks in code for things the database should guarantee. SQLite is fine for local development but hard to deploy to a cloud host like Render, which offers free PostgreSQL. Since you will need to deploy for the assignment, PostgreSQL saves you a migration later.
+
+For the schema I would suggest these tables:
+- users: id, name, email, password_hash, created_at
+- seasons: id, user_id (FK), name, created_at
+- applications: id, user_id (FK), season_id (FK), company, position, type, status, location, deadline, link, notes, created_at, updated_at
+- interview_rounds: id, application_id (FK), round_number, type, date, notes
+- documents: id, application_id (FK), original_name, stored_name, mime_type, uploaded_at
+- reminders: id, application_id (FK), title, due_date, done
+
+**2. Frontend: plain React with Vite**
+Since the course devlabs used React, stick with it. Vite gives you fast hot reload and a simple build step. Next.js adds server-side rendering and file-based routing, which are powerful but unnecessary here: your app is a single-page dashboard behind a login, not a content site that needs SEO. Extra framework complexity means more things to debug when you should be focusing on the UI and the design evaluation. Plain React with react-router for the two pages (login and dashboard) is the simplest setup that works.
+
+**3. Scaffolding based on your prototype**
+I will set up the project with this structure:
+
+```
+client/          — React app (Vite)
+  src/
+    components/  — Board, ApplicationCard, Navbar, modals, etc.
+    context/     — AuthContext for login state and token
+    pages/       — LoginPage, Dashboard
+    api.js       — fetch wrapper that attaches the JWT
+    stages.js    — stage names, colors, pipeline order
+    main.jsx     — entry point
+server/          — Express API
+  routes/        — auth, seasons, applications, documents
+  middleware/    — auth (JWT check), ownsApplication (access control)
+  db/            — init.js (creates tables), pool.js (pg connection)
+  index.js       — Express setup, CORS, static serving
+```
+
+Each component will be a minimal working version that matches your prototype: the Board renders six columns from the stages list, ApplicationCard shows company, position, type badge and deadline, the Navbar has the season switcher and Add button, and the login page has the email/password form. The API routes will have the full CRUD endpoints with JWT auth, but the UI features (drag-and-drop, filters, This Week strip) will be stubbed out as placeholders for you to implement. This way you have a working app that runs end to end, and you can build each feature on top of a stable base."
+
+User,"That scaffold looks great. Let me read through the code to understand how the pieces connect. I have a few questions:
+
+1. In api.js, I see you are attaching the token to every request with an Authorization header. But where does the token come from? I see AuthContext stores it, but how does the app decide between localStorage and sessionStorage?
+
+2. In the server's auth middleware, you call jwt.verify and put the user ID on req.userId. What happens if the token is expired? Does verify throw an error, or does it return null?
+
+3. I notice the applications route uses async/await with pool.query. If the database query fails (say the connection drops), does Express catch that automatically, or do I need try/catch on every route?"
+
+Claude,"These are the right questions to ask. Let me explain each one.
+
+**1. Token storage: localStorage vs. sessionStorage**
+In AuthContext, the login function receives a rememberMe boolean from the login form's Keep me signed in checkbox. If rememberMe is true, the token goes into localStorage, which persists across browser sessions (the user stays signed in until the token expires, even if they close the browser). If false, it goes into sessionStorage, which is cleared when the tab closes. When the app loads, AuthContext checks both storage locations: it looks in localStorage first, then sessionStorage. This way, refreshing the page works regardless of which storage was used. The logout function clears both.
+
+**2. jwt.verify on expired tokens**
+jwt.verify throws a JsonWebTokenError (or specifically a TokenExpiredError) if the token is expired, malformed, or signed with a different secret. It does not return null. The auth middleware wraps the call in a try/catch: if verify throws, the middleware sends a 401 response and does not call next(), so the route handler never runs. On the frontend, the api.js fetch wrapper checks for 401 responses and calls AuthContext.logout(), which clears the token and redirects to the login page with a Your session has expired message.
+
+**3. Async error handling in Express routes**
+Express 4 does not catch errors from async route handlers automatically. If an await pool.query() throws and there is no try/catch, the error becomes an unhandled promise rejection and the client gets no response (it hangs until timeout). You need try/catch in every async route handler, with the catch block sending a 500 response. The pattern I used is:
+
+```javascript
+router.get('/', auth, async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM seasons WHERE user_id = $1', [req.userId]);
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+```
+
+Express 5, which is now released, does catch async errors automatically and forwards them to the error handler. If you upgrade to Express 5 later, you can remove the try/catch blocks, but for now with Express 4 they are necessary. Note: I am not sending the actual error message to the client (like err.message), because that could leak internal details like table names or SQL syntax. The client always sees a generic Server error, and the real error goes to the server console for debugging."
+
+User,"That all makes sense now. I understand the token flow and the error handling pattern. I went ahead and implemented the drag-and-drop for the board and the filter bar. But I realized there is a problem: when I drag a card to a new column, the board re-renders and the card jumps to the bottom of the target column. It should stay near where I dropped it, or at least at the top. Also the PATCH request to update the status fires on every drag, even if I drag a card and drop it back in the same column. Can you help me fix these two issues?"
+
+Claude,"Both are common issues with Kanban drag-and-drop. Here is how to fix them.
+
+**1. Card position after drop**
+Right now your state update probably appends the moved card to the end of the target column's array. Instead, you need to calculate the drop index based on where the card was released. In the onDragOver handler, track which card the dragged item is hovering over using the mouse Y position relative to the target column's children. When the drop happens, insert the card at that index instead of pushing it to the end. If you are using the HTML drag-and-drop API, the approach is: in onDragOver, loop through the column's card elements, compare the mouse clientY to each card's bounding rect midpoint, and find the insertion index. Store that index in state so onDrop can use it.
+
+A simpler alternative for a course project: always insert the moved card at the top of the target column, since the most recently moved application is usually the one the user wants to see. This is one line of code (unshift instead of push) and feels natural.
+
+**2. No-op drag (same column)**
+In your onDrop handler, check whether the source column and the target column are the same. If they are and the position has not changed, do nothing: do not update state and do not fire the PATCH request. This avoids unnecessary re-renders and wasted API calls. The check is simple:
+
+```javascript
+if (sourceStatus === targetStatus) return;
+```
+
+For the PATCH request itself, I would also recommend making it optimistic: update the board state immediately when the card is dropped, then send the PATCH in the background. If the PATCH fails, revert the card to its original column and show an error toast. This way the board feels instant even on a slow connection. The revert logic is: save a copy of the previous state before the drop, and in the catch block, restore it."
+
+User,"Now I want to make sure my authentication is solid. Here is what I have so far:
+
+- Email + password registration and login
+- Passwords hashed with bcrypt (10 salt rounds)
+- JWT tokens, 1-day expiry (or 7 days with Keep me signed in)
+- Token stored in localStorage
+- auth middleware that checks the token on every private route
+- POST /api/auth/register, POST /api/auth/login, GET /api/auth/me
+- PUT /api/auth/password for changing password while signed in
+
+Can you review this and tell me what is missing or could be improved?"
+
+Claude,"Your setup covers the fundamentals well. Here is what I would check and improve:
+
+**1. Same error message for wrong email and wrong password.** Right now, does your login route return different messages for unknown email vs. wrong password? If it does, an attacker can enumerate which emails have accounts. Both cases should return the same generic message, like Invalid email or password.
+
+**2. Token storage: localStorage vs. sessionStorage.** You said the token goes in localStorage. That means the session persists even after the browser is closed, which is fine for a personal laptop but risky on a shared computer. Consider using sessionStorage by default (token is gone when the tab closes) and only upgrading to localStorage when the user checks Keep me signed in. This matches how students actually use computers: personal laptops get persistence, library machines do not.
+
+**3. Rate limiting on login.** Without it, someone can brute-force passwords. Add a rate limiter on /api/auth/login: something like 20 attempts per IP per 15 minutes is reasonable for a course project. Express has express-rate-limit for this.
+
+**4. Per-user access control on application data.** Your auth middleware checks that the user is signed in, but does it also check that the application they are trying to read or update belongs to them? If user A can guess the ID of user B's application and access it, that is a broken access control vulnerability. Add an ownsApplication middleware that loads the application, checks userId === req.userId, and returns 403 if it does not match. Use this on every /api/applications/:id route.
+
+**5. Uploaded files should not be publicly accessible.** If documents are served from a public /uploads folder, anyone with the URL can download them without being signed in. Move file downloads behind an authenticated route: GET /api/applications/:appId/documents/:docId/download, which checks ownership before sending the file.
+
+**6. Session expiry UX.** When a JWT expires mid-session, what happens? The user should be redirected to the login page with a message like Your session has expired, please sign in again, not shown a cryptic 401 error or a blank screen.
+
+**7. JWT_SECRET in environment variables.** Make sure your secret is loaded from .env and never committed to the repo. The server should refuse to start if it is missing.
+
+These are the most impactful improvements for a course project. Items 1, 3, 4, and 5 are the ones that would come up in a security review."
+
+User,"Thanks, those are really good points. I have already implemented the same error message for login and I am using sessionStorage by default. But I had not thought about rate limiting, the ownsApplication middleware, or securing file downloads. I will add those.
+
+Now can you help me evaluate my overall development against Nielsen's 10 usability heuristics? I want to find weaknesses before the in-class heuristic evaluation. Here is what the app does so far:
+
+- Kanban board with 6 columns (Wishlist, Applied, OA/Assessment, Interviewing, Offer, Rejected)
+- Drag and drop to move cards between columns
+- Add application form with company, position, type, location, deadline, link, and notes
+- Application detail view with stage bar, interview rounds, documents, and reminders
+- This Week strip at the top showing upcoming deadlines
+- Season switcher in the navbar
+- Filters: search box, type pills, location dropdown
+- Toast notifications for success and error
+- Confirmation dialog before deleting an application, with undo"
+
+Claude,"Let me walk through each of Nielsen's 10 heuristics against what you have described and flag where I see gaps.
+
+**1. Visibility of system status**
+You have toasts for success and error, which is good. But check these cases: after dragging a card, does the user see confirmation that it saved? After uploading a document or setting a reminder, is there a toast? If any action completes silently, users will not trust the app. Also, when the board is loading, do you show a loading state? A blank board or a Loading... text is weak. Consider skeleton placeholders that match the shape of the board.
+
+**2. Match between system and the real world**
+The Kanban board maps to how students think about recruiting. The stage names (Wishlist, Applied, OA, Interviewing, Offer, Rejected) use language students already use. Date labels that change by stage (Apply by, OA due, Interview, Decide by) are a nice touch. This heuristic looks strong.
+
+**3. User control and freedom**
+The undo on delete is good. Can users undo a drag? If someone accidentally drags a card to the wrong column, can they drag it back or undo? Also check: can users close any dialog with Escape? Can they cancel out of the add form without losing other work?
+
+**4. Consistency and standards**
+Check whether you are using native browser dialogs anywhere: alert(), confirm(), prompt(). These look out of place in a styled app and will be called out in a heuristic evaluation. Replace them with your own styled modals and toasts. Make sure buttons, inputs, and spacing look the same everywhere.
+
+**5. Error prevention**
+The confirmation dialog before deleting is good. What about the add form: if the user submits with required fields empty, what happens? A pop-up alert is jarring. Inline validation or a toast that says exactly what is missing is better. For the season creation, do you prevent duplicate names or empty names?
+
+**6. Recognition rather than recall**
+The stage bar in the detail view is a good example of this. The filters (type pills, location dropdown) help too. One thing to check: when a user opens the add form from a specific column, is that column pre-selected? If not, the user has to remember which column they clicked.
+
+**7. Flexibility and efficiency of use**
+Drag and drop is efficient for quick moves. The This Week strip is an accelerator for deadline-focused users. Consider whether keyboard users can navigate the board: can you open a card with Enter, close a dialog with Escape, tab through controls?
+
+**8. Aesthetic and minimalist design**
+Check that cards show only what matters for deciding what to do next. If cards show too many fields (every field from the form), they become hard to scan. A card should probably show company, position, type badge, location, deadline, and counts for rounds/documents/reminders. Everything else belongs in the detail view.
+
+**9. Help users recognize, diagnose, and recover from errors**
+When the add form has validation errors, does the message say what is wrong? Generic please fix errors is not helpful. When the API returns an error, does the toast show a useful message or just Error?
+
+**10. Help and documentation**
+What does a new user see when they sign up and have no applications? An empty board with six empty columns is confusing. Add an empty state: a panel that says something like Start your Fall 2026 board and offers an Add your first application button. When filters hide all cards, show No applications match these filters with a Clear filters button.
+
+**Top priorities to fix before the evaluation:**
+1. Replace any remaining alert()/confirm()/prompt() with styled components.
+2. Add a loading skeleton instead of Loading... text.
+3. Add an empty state for new users and for empty filter results.
+4. Make sure every action gives visible feedback (toasts for drag, upload, reminder).
+5. Add keyboard support: Escape to close dialogs, Enter to open cards, focus management.
+6. Pre-select the column when adding from a column header."
+
+User,"This is exactly what I needed. I can see that most of my gaps are in the feedback and error-handling category, not in the core flows. Can you help me implement the top two fixes first: replacing the browser dialogs with styled components, and adding a loading skeleton for the board?"
+
+Claude,"Sure. Let us start with the browser dialogs.
+
+**Replacing alert() with toasts.** You already have a Toast component. Every place that calls alert() for success or error messages can be replaced with your existing showToast function. For example, in the add application flow, instead of alert('Application added'), call showToast('Application added', 'success'). I will go through each file and replace them.
+
+**Replacing confirm() with a styled confirmation dialog.** You already have a ConfirmModal component with a red Delete button and a Cancel button. The pattern is: instead of if (confirm('Delete this?')), set a state variable like pendingDelete to the item, which opens the ConfirmModal. When the user clicks Delete in the modal, run the actual delete logic. When they click Cancel, clear the state and close the modal.
+
+**Replacing prompt() with a styled input modal.** The season creation flow uses prompt() to ask for a season name. I will create a PromptModal component: a small dialog with a text input, a Create button, and Cancel. It reuses the same modal styling (backdrop, card, border radius, shadow) so it looks consistent with ConfirmModal.
+
+**Loading skeleton.** I will create a BoardPlaceholders component that renders six columns of gray placeholder cards with a shimmer animation. The placeholder cards match the height and shape of real ApplicationCards so the page does not jump when data arrives. The shimmer uses a CSS keyframe animation on a linear-gradient, and I will wrap it in a prefers-reduced-motion media query so it becomes a static gray block for users who have that accessibility setting turned on. The Board component shows BoardPlaceholders while the API call is in progress, then swaps to the real cards when data arrives.
+
+Here are the changes I made across the codebase:
+- Toast.jsx: no changes needed, it already supports success and error types.
+- ConfirmModal.jsx: no changes needed, it already exists.
+- PromptModal.jsx: new component for season creation, with input validation (disables Create when empty).
+- BoardPlaceholders.jsx: new component with six skeleton columns and shimmer animation.
+- Board.jsx: shows BoardPlaceholders when loading is true, real board when false.
+- Dashboard.jsx, Navbar.jsx, ApplicationModal.jsx: replaced every alert(), confirm(), and prompt() call with the styled equivalents."
+
+User,"Let me look through the changes to understand how they work. I see that in ConfirmModal you are passing the company name into the message so the dialog says Delete Google? instead of just Delete this application? That is a nice touch. And the PromptModal disables the Create button until the input is non-empty, which prevents the empty-name bug I had before.
+
+I have one more suggestion: when the user confirms a delete, can we show a toast with an Undo button that lasts for about 5 seconds? The actual delete request to the server would only fire after the timer runs out. That way, if someone deletes by mistake, they have a few seconds to undo it. Right now once you click Delete in the confirmation dialog it is gone immediately."
+
+Claude,"That is a great idea and it directly addresses Nielsen's user control and freedom heuristic. Here is how I will implement it:
+
+1. When the user clicks Delete in the confirmation dialog, the application is removed from the local board state immediately so the UI feels instant, but the API call is not sent yet.
+2. A toast appears with the message Google removed and an Undo button. The toast stays for 5 seconds instead of the normal 3.
+3. If the user clicks Undo within 5 seconds, the application is restored to the board in its original position, and no API call is made. A follow-up toast confirms Google restored.
+4. If the 5 seconds pass without an undo, the DELETE request is sent to the server. If the server call fails, the application is restored and an error toast explains what happened.
+
+The key implementation detail is that the deletion is optimistic: the card disappears right away, but the server only hears about it after the undo window closes. I am storing the deleted application in a ref so it survives re-renders during the timer, and clearing the timer in a cleanup function so it does not fire if the component unmounts.
+
+This pattern also means that if the user deletes something and immediately closes the tab, the deletion is lost and the application reappears next time, which is the safer default. A mistaken delete that was not sent is better than a confirmed delete that cannot be undone."
+
+User,"That is perfect. I like that closing the tab cancels the delete rather than sending it. That is a safer default for an app that tracks important deadlines. Let me test this flow: I will add a test application, delete it, check that the toast appears with the Undo button, click Undo, and verify the card comes back. Then I will test the case where I let the timer run out and confirm the card is actually deleted on the server."
