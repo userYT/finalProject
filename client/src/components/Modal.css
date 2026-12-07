@@ -538,6 +538,11 @@
   color: #b22;
 }
 
+/* The hint under the Deadline / Column row sits close to the row it explains. */
+.form-hint-row {
+  margin-top: -12px;
+}
+
 @media (max-width: 768px) {
   .add-modal {
     width: 100%;
@@ -556,6 +561,15 @@
     gap: 14px;
   }
 
+  .form-row.keep-row {
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .form-row.keep-row .form-group {
+    min-width: 0;
+  }
+
   .detail-body {
     flex-direction: column;
   }
@@ -566,10 +580,103 @@
   }
 }
 
+/* Phones: dialogs open as a sheet from the bottom edge, full width.
+   The title bar and the action buttons stay in place while the form scrolls,
+   so Save is always one tap away. */
 @media (max-width: 480px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-content,
+  .add-modal,
+  .detail-modal {
+    width: 100%;
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: 0;
+    padding: 0 20px;
+    border-radius: 18px 18px 0 0;
+    animation: sheet-up 0.22s ease-out;
+  }
+
+  .add-modal .modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: white;
+    margin: 0 -20px;
+    padding: 18px 20px 12px;
+    border-bottom: 1px solid #f0ede6;
+  }
+
+  .add-modal .modal-header h2 {
+    font-size: 19px;
+  }
+
+  .add-modal .modal-close {
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .add-modal .modal-subtitle {
+    margin: 12px 0 18px;
+    font-size: 13px;
+  }
+
+  .add-form {
+    gap: 14px;
+  }
+
+  /* 16px text stops iPhones from zooming in when a field is tapped. */
+  .add-form input,
+  .add-form select,
+  .detail-modal input,
+  .detail-modal select,
+  .detail-modal textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .modal-actions,
+  .detail-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: white;
+    margin: 8px -20px 0;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #f0ede6;
+  }
+
+  .modal-actions button {
+    flex: 1;
+    min-height: 46px;
+  }
+
+  .detail-modal {
+    padding-top: 20px;
+  }
+
+  .detail-modal .modal-close {
+    top: 10px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
   .modal-content {
-    margin: 10px;
-    padding: 20px;
-    max-height: 95vh;
+    animation: none !important;
   }
 }

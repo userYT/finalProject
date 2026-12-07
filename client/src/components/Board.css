@@ -78,17 +78,80 @@
   opacity: 0.9;
 }
 
-/* Phones: one column at a time with the next one peeking in, and swipes
-   snap to a column instead of stopping half-way between two. */
-@media (max-width: 768px) {
-  .board {
-    gap: 12px;
-    scroll-snap-type: x mandatory;
-    scroll-padding-left: 2px;
-  }
+.column-empty {
+  margin: 0;
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b6b6b;
+  border: 1px dashed #e0ddd7;
+  border-radius: 10px;
+}
 
-  .board-column {
-    min-width: min(80vw, 300px);
-    scroll-snap-align: start;
-  }
+/* Phones: the board is one vertical page. Each stage is a white section with a
+   tappable header that collapses it, so nothing needs sideways swiping. */
+.board-stacked {
+  flex-direction: column;
+  overflow-x: visible;
+  gap: 12px;
+  min-height: 0;
+}
+
+.board-stacked .board-column {
+  min-width: 0;
+  max-width: none;
+  background: white;
+  border: 1px solid #eee9e0;
+  border-radius: 14px;
+  padding: 4px 12px 12px;
+}
+
+.board-stacked .board-column.collapsed {
+  padding-bottom: 4px;
+}
+
+.board-stacked .column-header {
+  margin-bottom: 4px;
+}
+
+.board-stacked .column-cards {
+  min-height: 0;
+  padding: 4px 0 0;
+}
+
+.column-cards.hidden {
+  display: none;
+}
+
+.column-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.column-chevron {
+  margin-left: 2px;
+  color: #6b6b6b;
+  transition: transform 0.2s;
+}
+
+.board-column.collapsed .column-chevron {
+  transform: rotate(-90deg);
+}
+
+.board-stacked .column-add {
+  width: 36px;
+  height: 36px;
+}
+
+.board-stacked .column-empty {
+  padding: 10px 8px;
 }

@@ -4,6 +4,9 @@ import useEscape from '../hooks/useEscape';
 import { XIcon } from './Icons';
 import './Modal.css';
 
+const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
+const TYPES = ['Internship', 'New grad', 'Co-op'];
+
 export default function AddApplicationModal({ onClose, onSave, season, initialStatus = 'Wishlist' }) {
   useEscape(onClose);
   const [form, setForm] = useState({
@@ -38,23 +41,29 @@ export default function AddApplicationModal({ onClose, onSave, season, initialSt
           <h2 id="add-app-title">Add application</h2>
           <button className="modal-close" onClick={onClose} aria-label="Close"><XIcon size={18} /></button>
         </div>
-        <p className="modal-subtitle">Fields marked * are required. You can add the rest later.</p>
+        <p className="modal-subtitle">
+          Adding to <strong>{season?.name || 'this season'}</strong>. Fields marked * are required; you can add the rest later.
+        </p>
 
         <form onSubmit={handleSubmit} className="add-form">
           <div className="form-row">
             <div className="form-group">
-              <label>Company *</label>
+              <label htmlFor="add-company">Company *</label>
               <input
+                id="add-company"
                 type="text"
                 placeholder="e.g. Stripe"
                 value={form.company}
                 onChange={(e) => handleChange('company', e.target.value)}
+                autoComplete="organization"
+                autoFocus
                 required
               />
             </div>
             <div className="form-group">
-              <label>Position *</label>
+              <label htmlFor="add-position">Position *</label>
               <input
+                id="add-position"
                 type="text"
                 placeholder="e.g. Software Engineer Intern"
                 value={form.position}
@@ -64,43 +73,42 @@ export default function AddApplicationModal({ onClose, onSave, season, initialSt
             </div>
           </div>
 
-          <div className="form-row">
+          {/* Short fields stay side by side on phones too, so the form is shorter. */}
+          <div className="form-row keep-row">
             <div className="form-group">
-              <label>Deadline</label>
+              <label htmlFor="add-deadline">Deadline</label>
               <input
+                id="add-deadline"
                 type="date"
                 value={form.deadline}
                 onChange={(e) => handleChange('deadline', e.target.value)}
+                aria-describedby="add-deadline-hint"
               />
-              <span className="form-hint">Application, OA or interview date</span>
             </div>
             <div className="form-group">
-              <label>Column</label>
-              <select value={form.status} onChange={(e) => handleChange('status', e.target.value)}>
-                <option>Wishlist</option>
-                <option>Applied</option>
-                <option>OA / Assessment</option>
-                <option>Interviewing</option>
-                <option>Offer</option>
-                <option>Rejected</option>
+              <label htmlFor="add-status">Column</label>
+              <select id="add-status" value={form.status} onChange={(e) => handleChange('status', e.target.value)}>
+                {STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </div>
           </div>
+          <span id="add-deadline-hint" className="form-hint form-hint-row">
+            The deadline can be the application, OA or interview date.
+          </span>
 
-          <div className="form-row">
+          <div className="form-row keep-row">
             <div className="form-group">
-              <label>Type</label>
-              <select value={form.type} onChange={(e) => handleChange('type', e.target.value)}>
-                <option>Internship</option>
-                <option>New grad</option>
-                <option>Co-op</option>
+              <label htmlFor="add-type">Type</label>
+              <select id="add-type" value={form.type} onChange={(e) => handleChange('type', e.target.value)}>
+                {TYPES.map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div className="form-group">
-              <label>Location</label>
+              <label htmlFor="add-location">Location</label>
               <input
+                id="add-location"
                 type="text"
-                placeholder="e.g. Chicago, IL or Remote"
+                placeholder="e.g. Chicago, IL"
                 value={form.location}
                 onChange={(e) => handleChange('location', e.target.value)}
               />
@@ -108,14 +116,11 @@ export default function AddApplicationModal({ onClose, onSave, season, initialSt
           </div>
 
           <div className="form-group">
-            <label>Recruiting season</label>
-            <input type="text" value={season?.name || ''} disabled className="disabled-input" />
-          </div>
-
-          <div className="form-group">
-            <label>Job posting link</label>
+            <label htmlFor="add-url">Job posting link</label>
             <input
+              id="add-url"
               type="url"
+              inputMode="url"
               placeholder="https://"
               value={form.job_posting_url}
               onChange={(e) => handleChange('job_posting_url', e.target.value)}
