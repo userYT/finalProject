@@ -88,8 +88,8 @@
   border-radius: 10px;
 }
 
-/* Phones: the board is one vertical page. Each stage is a white section with a
-   tappable header that collapses it, so nothing needs sideways swiping. */
+/* Phones: the board is one vertical page with one white section per stage,
+   so nothing needs sideways swiping. */
 .board-stacked {
   flex-direction: column;
   overflow-x: visible;
@@ -106,45 +106,14 @@
   padding: 4px 12px 12px;
 }
 
-.board-stacked .board-column.collapsed {
-  padding-bottom: 4px;
-}
-
 .board-stacked .column-header {
+  min-height: 44px;
   margin-bottom: 4px;
 }
 
 .board-stacked .column-cards {
   min-height: 0;
   padding: 4px 0 0;
-}
-
-.column-cards.hidden {
-  display: none;
-}
-
-.column-toggle {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.column-chevron {
-  margin-left: 2px;
-  color: #6b6b6b;
-  transition: transform 0.2s;
-}
-
-.board-column.collapsed .column-chevron {
-  transform: rotate(-90deg);
 }
 
 .board-stacked .column-add {

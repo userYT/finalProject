@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ApplicationCard from './ApplicationCard';
-import { PlusIcon, ChevronIcon } from './Icons';
+import { PlusIcon } from './Icons';
 import useMediaQuery from '../hooks/useMediaQuery';
 import './Board.css';
 
@@ -14,29 +14,16 @@ const STATUS_COLORS = {
   'Rejected': '#ef4444',
 };
 
-// On phones the board is one vertical page: each stage is a section that can be
-// collapsed. Rejected starts collapsed because it needs no action.
-const COLLAPSED_BY_DEFAULT = ['Rejected'];
-
 export default function Board({ applications, statuses, onStatusChange, onSelectApp, onAddToColumn }) {
+  // On phones the board is one vertical page with one section per stage.
   const isPhone = useMediaQuery('(max-width: 768px)');
-  const [collapsed, setCollapsed] = useState(() => new Set(COLLAPSED_BY_DEFAULT));
-  // While a card is being dragged, every section opens so it can be dropped anywhere.
+  // While a card is being dragged, empty stages say "Drop here".
   const [dragging, setDragging] = useState(false);
 
   const columns = statuses.map((status) => ({
     status,
     apps: applications.filter((a) => a.status === status),
   }));
-
-  const toggle = (status) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(status)) next.delete(status);
-      else next.add(status);
-      return next;
-    });
-  };
 
   const handleDragEnd = (result) => {
     setDragging(false);
@@ -50,32 +37,12 @@ export default function Board({ applications, statuses, onStatusChange, onSelect
     <DragDropContext onDragStart={() => setDragging(true)} onDragEnd={handleDragEnd}>
       <div className={`board ${isPhone ? 'board-stacked' : ''}`}>
         {columns.map(({ status, apps }) => {
-          const isCollapsed = isPhone && collapsed.has(status) && !dragging;
-          const cardsId = `column-cards-${status.replace(/\W+/g, '-')}`;
-          const heading = (
-            <>
-              <span className="column-dot" style={{ background: STATUS_COLORS[status] }} />
-              <span className="column-title">{status}</span>
-              <span className="column-count">{apps.length}</span>
-            </>
-          );
-
           return (
-            <section key={status} className={`board-column ${isCollapsed ? 'collapsed' : ''}`} aria-label={status}>
+            <section key={status} className="board-column" aria-label={status}>
               <div className="column-header">
-                {isPhone ? (
-                  <button
-                    className="column-toggle"
-                    onClick={() => toggle(status)}
-                    aria-expanded={!isCollapsed}
-                    aria-controls={cardsId}
-                  >
-                    {heading}
-                    <ChevronIcon size={16} className="column-chevron" />
-                  </button>
-                ) : (
-                  heading
-                )}
+                <span className="column-dot" style={{ background: STATUS_COLORS[status] }} />
+                <span className="column-title">{status}</span>
+                <span className="column-count">{apps.length}</span>
                 <button
                   className="column-add"
                   onClick={() => onAddToColumn(status)}
@@ -88,8 +55,7 @@ export default function Board({ applications, statuses, onStatusChange, onSelect
               <Droppable droppableId={status}>
                 {(provided, snapshot) => (
                   <div
-                    id={cardsId}
-                    className={`column-cards ${snapshot.isDraggingOver ? 'dragging-over' : ''} ${isCollapsed ? 'hidden' : ''}`}
+                    className={`column-cards ${snapshot.isDraggingOver ? 'dragging-over' : ''}`}
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                   >
