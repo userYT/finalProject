@@ -1,0 +1,26 @@
+# Render Blueprint: one web service (Express API + built React app) and one PostgreSQL database.
+# In Render: New + -> Blueprint -> pick this repository -> Apply.
+services:
+  - type: web
+    name: fika
+    runtime: node
+    plan: free
+    # --include=dev: NODE_ENV=production would otherwise skip Vite (a devDependency) and the build would fail.
+    buildCommand: cd client && npm install --include=dev && npm run build && cd ../server && npm install
+    startCommand: cd server && node index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fika-db
+          property: connectionString
+
+databases:
+  - name: fika-db
+    plan: free
+    databaseName: fika

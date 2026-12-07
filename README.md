@@ -103,11 +103,13 @@ Open http://localhost:5173.
 
 ## Deployment (Render)
 
-The app runs as a single Render web service: Express serves both the API and the built React app.
+The app runs as a single Render web service: Express serves both the API and the built React app. The quickest setup is the Blueprint in [render.yaml](render.yaml): in Render choose **New + → Blueprint**, pick this repository and click **Apply**; it creates the web service and the database and generates `JWT_SECRET`.
 
-- **Build command:** `cd client && npm install && npm run build && cd ../server && npm install`
+To set it up by hand instead:
+
+- **Build command:** `cd client && npm install --include=dev && npm run build && cd ../server && npm install` (`--include=dev` is needed because `NODE_ENV=production` would otherwise skip Vite)
 - **Start command:** `cd server && node index.js`
-- **Environment variables:** `NODE_ENV=production`, `JWT_SECRET`, and `DATABASE_URL` (the Internal Database URL of the Render PostgreSQL instance)
+- **Environment variables:** `NODE_ENV=production`, `NODE_VERSION=22`, `JWT_SECRET`, and `DATABASE_URL` (the Internal Database URL of the Render PostgreSQL instance)
 
 Uploaded files are stored on the server's local disk. On Render's free tier this disk is reset on every redeploy or restart.
 
