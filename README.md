@@ -1,6 +1,6 @@
 # Fika — Job Application Tracker
 
-**Live app:** https://fika-6one.onrender.com/
+**Live app:** https://fika-tt7k.onrender.com/
 
 Fika gives college students one place to track every job and internship application during recruiting season. It replaces the usual mix of emails, calendar invites and spreadsheets with a visual board and a "This Week" view that shows what needs attention right now.
 
