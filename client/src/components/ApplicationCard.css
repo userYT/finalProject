@@ -1,35 +1,37 @@
 .app-card {
-  background: white;
-  border-radius: 12px;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  border: 1px solid #f0ede6;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
 
 .app-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Finished applications step back visually. */
+.app-card.is-rejected {
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+
+.app-card.is-rejected .app-card-company,
+.app-card.is-rejected .app-card-position {
+  color: var(--text-tertiary);
 }
 
 .app-card-header {
   display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.app-card-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: flex;
   align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 700;
-  font-size: 15px;
-  flex-shrink: 0;
+  gap: 10px;
+  min-width: 0;
 }
 
 .app-card-title {
@@ -39,64 +41,78 @@
 }
 
 .app-card-company {
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
-  color: #1a1a1a;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-card-position {
-  font-size: 13px;
-  color: #666;
-  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-card-tags {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.app-card-type {
-  font-size: 12px;
+.app-card-location,
+.app-card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.app-card-footer .due {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.app-card-footer .due-later {
   font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.app-card-location {
-  font-size: 12px;
-  color: #6b6b6b;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.loc-icon {
-  font-size: 6px;
-  color: #ccc;
-}
-
-.app-card-deadline {
-  font-size: 12px;
-  color: #6b6b6b;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 6px;
-}
-
-.deadline-icon {
-  font-size: 12px;
 }
 
 .app-card-meta {
-  display: flex;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
   gap: 10px;
-  font-size: 12px;
-  color: #6b6b6b;
-  padding-top: 6px;
-  border-top: 1px solid #f0ede6;
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }

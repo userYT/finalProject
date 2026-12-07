@@ -7,6 +7,16 @@ const router = express.Router();
 // Every route below requires a signed-in user.
 router.use(auth);
 
+const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
+const TYPES = ['Internship', 'New grad', 'Co-op'];
+
+// Returns an error message for an invalid status or type, or null when both are fine.
+function invalidField({ status, type }) {
+  if (status !== undefined && !STATUSES.includes(status)) return `Status must be one of: ${STATUSES.join(', ')}`;
+  if (type !== undefined && !TYPES.includes(type)) return `Type must be one of: ${TYPES.join(', ')}`;
+  return null;
+}
+
 router.get('/', async (req, res) => {
   const { season_id } = req.query;
   try {
@@ -33,7 +43,8 @@ router.get('/', async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -42,6 +53,8 @@ router.post('/', async (req, res) => {
   if (!company || !position) {
     return res.status(400).json({ error: 'Company and position are required' });
   }
+  const invalid = invalidField({ status, type });
+  if (invalid) return res.status(400).json({ error: invalid });
 
   try {
     // The season must belong to this user (403 otherwise).
@@ -62,24 +75,31 @@ router.post('/', async (req, res) => {
     app.documents = [];
     res.status(201).json(app);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
 router.put('/:id', ownsApplication, async (req, res) => {
   const { company, position, type, location, status, deadline, job_posting_url } = req.body;
+  const invalid = invalidField({ status, type });
+  if (invalid) return res.status(400).json({ error: invalid });
+  // Sending "deadline": null clears the date; leaving the key out keeps it.
+  const deadlineSent = Object.prototype.hasOwnProperty.call(req.body, 'deadline');
   try {
     const result = await pool.query(
       `UPDATE applications SET company = COALESCE($1, company), position = COALESCE($2, position),
        type = COALESCE($3, type), location = COALESCE($4, location), status = COALESCE($5, status),
-       deadline = COALESCE($6, deadline), job_posting_url = COALESCE($7, job_posting_url), updated_at = NOW()
+       deadline = CASE WHEN $10::boolean THEN $6::date ELSE deadline END,
+       job_posting_url = COALESCE($7, job_posting_url), updated_at = NOW()
        WHERE id = $8 AND user_id = $9 RETURNING *`,
-      [company, position, type, location, status, deadline, job_posting_url, req.params.id, req.userId]
+      [company, position, type, location, status, deadline || null, job_posting_url, req.params.id, req.userId, deadlineSent]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     res.json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -92,7 +112,8 @@ router.delete('/:id', ownsApplication, async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -108,7 +129,8 @@ router.post('/:id/rounds', ownsApplication, async (req, res) => {
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -117,7 +139,8 @@ router.delete('/:id/rounds/:roundId', ownsApplication, async (req, res) => {
     await pool.query('DELETE FROM rounds WHERE id = $1 AND application_id = $2', [req.params.roundId, req.params.id]);
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -133,7 +156,8 @@ router.post('/:id/reminders', ownsApplication, async (req, res) => {
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -147,7 +171,8 @@ router.put('/:id/reminders/:remId', ownsApplication, async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     res.json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -156,7 +181,8 @@ router.delete('/:id/reminders/:remId', ownsApplication, async (req, res) => {
     await pool.query('DELETE FROM reminders WHERE id = $1 AND application_id = $2', [req.params.remId, req.params.id]);
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 

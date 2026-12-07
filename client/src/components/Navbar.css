@@ -1,172 +1,192 @@
 .navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  background: white;
-  border-bottom: 1px solid #e8e5de;
   position: sticky;
   top: 0;
   z-index: 100;
+  background: rgba(246, 244, 239, 0.85);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--border);
 }
 
-.navbar-left {
+.navbar-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  height: 60px;
+  padding: 0 28px;
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
 }
 
 .nav-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 20px;
+  gap: 9px;
+  font-size: var(--text-lg);
   font-weight: 700;
-  color: #1a1a1a;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
 }
 
-.nav-brand-icon {
-  display: flex;
-}
-
+/* Seasons: a quiet segmented control */
 .season-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-hover);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.season-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .season-tab {
-  padding: 6px 14px;
-  border: 1px solid #e0ddd7;
-  border-radius: 20px;
-  background: white;
-  font-size: 14px;
-  color: #666;
-  cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: all 0.2s;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .season-tab:hover {
-  border-color: #ccc;
+  color: var(--text);
 }
 
 .season-tab.active {
-  background: #f5f0e8;
-  border-color: #d4cfc5;
-  color: #1a1a1a;
-  font-weight: 500;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
 }
 
-.season-count {
-  background: #e8e5de;
-  color: #666;
-  font-size: 12px;
-  padding: 1px 7px;
-  border-radius: 10px;
-}
-
-.season-tab.active .season-count {
-  background: #d4cfc5;
-  color: #333;
-}
-
-.season-tab.add-season {
-  border-style: dashed;
-  color: #8a8a8a;
-  font-size: 16px;
-  padding: 6px 12px;
+.season-add {
+  width: 28px;
+  padding: 0;
+  color: var(--text-tertiary);
 }
 
 .navbar-right {
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.add-app-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 18px;
-  background: #2D4F3F;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.add-app-btn:hover {
-  background: #243f33;
-}
-
-.user-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #6366f1;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.sign-out-btn {
-  padding: 6px 14px;
-  border: 1px solid #e0ddd7;
-  border-radius: 8px;
-  background: white;
-  font-size: 14px;
-  color: #666;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.sign-out-btn:hover {
-  border-color: #ccc;
-  color: #333;
-}
-
-@media (max-width: 768px) {
-  .navbar {
-    padding: 10px 16px;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .season-tabs {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-  }
-
-  .navbar-right {
-    gap: 8px;
-  }
-
-  .sign-out-btn {
-    padding: 6px 10px;
-  }
-}
-
-/* Buttons never wrap their label onto two lines. */
-.add-app-btn,
-.sign-out-btn {
-  white-space: nowrap;
+  gap: 10px;
 }
 
 .add-app-label-short {
   display: none;
 }
 
-/* On phones the main button says just "Add" so the whole bar fits on one line. */
+/* Account menu */
+.account {
+  position: relative;
+}
+
+.account-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  transition: box-shadow var(--fast) var(--ease);
+}
+
+.account-btn:hover,
+.account-btn[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 230px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+  animation: menu-in var(--normal) var(--ease);
+  transform-origin: top right;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-name {
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.account-email {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--text-base);
+  color: var(--text);
+  text-align: left;
+}
+
+.menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.menu-item svg {
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 768px) {
+  .navbar-inner {
+    height: auto;
+    padding: 10px 16px;
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .season-tabs {
+    order: 3;
+    width: 100%;
+  }
+}
+
 @media (max-width: 480px) {
   .add-app-label {
     display: none;
@@ -174,9 +194,5 @@
 
   .add-app-label-short {
     display: inline;
-  }
-
-  .add-app-btn {
-    padding: 8px 12px;
   }
 }

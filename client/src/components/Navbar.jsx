@@ -1,61 +1,101 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import ChangePasswordModal from './ChangePasswordModal';
-import { PlusIcon } from './Icons';
+import Logo from './Logo';
+import { PlusIcon, KeyIcon, LogOutIcon } from './Icons';
 import './Navbar.css';
 
 export default function Navbar({ user, seasons, activeSeason, onSeasonChange, onAddSeason, onAddApplication }) {
   const { logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const menuRef = useRef(null);
 
-  const getInitial = (name) => (name ? name.charAt(0).toUpperCase() : '?');
+  // Close the account menu on an outside click or Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const initial = user?.name ? user.name.charAt(0).toUpperCase() : '?';
 
   return (
-    <nav className="navbar" aria-label="Main">
-      <div className="navbar-left">
+    <header className="navbar">
+      <div className="navbar-inner">
         <div className="nav-brand">
-          <div className="nav-brand-icon">
-            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="6" fill="#2D4F3F"/>
-              <circle cx="10" cy="12" r="2" fill="#F5F0E8"/>
-              <circle cx="18" cy="12" r="2" fill="#F5F0E8"/>
-              <path d="M8 18 C8 14, 20 14, 20 18" stroke="#F5F0E8" strokeWidth="1.5" fill="none"/>
-              <line x1="10" y1="8" x2="10" y2="6" stroke="#F5F0E8" strokeWidth="1.5"/>
-              <line x1="18" y1="8" x2="18" y2="6" stroke="#F5F0E8" strokeWidth="1.5"/>
-            </svg>
-          </div>
+          <Logo />
           <span>Fika</span>
         </div>
-        <div className="season-tabs">
+
+        <nav className="season-tabs" aria-label="Recruiting seasons">
           {seasons.map((s) => (
             <button
               key={s.id}
               className={`season-tab ${activeSeason?.id === s.id ? 'active' : ''}`}
-              aria-pressed={activeSeason?.id === s.id}
               onClick={() => onSeasonChange(s)}
+              aria-pressed={activeSeason?.id === s.id}
             >
               {s.name}
-              <span className="season-count">{s.app_count || 0}</span>
             </button>
           ))}
-          <button className="season-tab add-season" onClick={onAddSeason} aria-label="Add season" title="Add season">
+          <button className="season-tab season-add" onClick={onAddSeason} aria-label="Add season" title="Add season">
             <PlusIcon size={14} />
           </button>
+        </nav>
+
+        <div className="navbar-right">
+          <button className="btn-primary add-app-btn" onClick={onAddApplication}>
+            <PlusIcon size={16} />
+            <span className="add-app-label">Add application</span>
+            <span className="add-app-label-short">Add</span>
+          </button>
+
+          <div className="account" ref={menuRef}>
+            <button
+              className="account-btn"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={`Account: ${user?.name || 'user'}`}
+            >
+              {initial}
+            </button>
+            {menuOpen && (
+              <div className="account-menu" role="menu">
+                <div className="account-info">
+                  <span className="account-name">{user?.name}</span>
+                  <span className="account-email">{user?.email}</span>
+                </div>
+                <button
+                  role="menuitem"
+                  className="menu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowPassword(true);
+                  }}
+                >
+                  <KeyIcon size={15} /> Change password
+                </button>
+                <button role="menuitem" className="menu-item" onClick={logout}>
+                  <LogOutIcon size={15} /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-      <div className="navbar-right">
-        <button className="add-app-btn" onClick={onAddApplication}>
-          <PlusIcon size={16} />
-          <span className="add-app-label">Add application</span>
-          <span className="add-app-label-short">Add</span>
-        </button>
-        <div className="user-avatar" title={user?.name} role="img" aria-label={`Signed in as ${user?.name || 'user'}`}>
-          {getInitial(user?.name)}
-        </div>
-        <button className="sign-out-btn" onClick={() => setShowPassword(true)}>Change password</button>
-        <button className="sign-out-btn" onClick={logout}>Sign out</button>
       </div>
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
-    </nav>
+    </header>
   );
 }

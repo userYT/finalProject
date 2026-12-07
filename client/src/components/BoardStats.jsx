@@ -2,13 +2,12 @@ import { useMemo } from 'react';
 import './BoardStats.css';
 
 // A one-line summary of the whole season, so students can see their progress
-// without counting cards. Uses every application in the season, not the
+// without counting cards. Uses every application in the season, not only the
 // filtered ones, because the numbers describe the search as a whole.
 export default function BoardStats({ applications }) {
   const stats = useMemo(() => {
     const count = (s) => applications.filter((a) => a.status === s).length;
-    const wishlist = count('Wishlist');
-    const applied = applications.length - wishlist;
+    const applied = applications.length - count('Wishlist');
     const heardBack = count('OA / Assessment') + count('Interviewing') + count('Offer') + count('Rejected');
     return [
       { label: 'Applied', value: applied },
@@ -25,9 +24,10 @@ export default function BoardStats({ applications }) {
   return (
     <dl className="board-stats" aria-label="Season summary">
       {stats.map(({ label, value, hint }) => (
-        <div key={label} className="stat-tile" title={hint}>
+        <div key={label} className="stat" title={hint}>
+          {/* dt must come first in the markup; CSS shows the value on top. */}
           <dt className="stat-label">{label}</dt>
-          <dd className="stat-value">{value}</dd>
+          <dd className="stat-value tabular">{value}</dd>
         </div>
       ))}
     </dl>

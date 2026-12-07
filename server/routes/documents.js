@@ -33,7 +33,8 @@ router.post('/:appId/documents', ownsApplication, upload.single('file'), async (
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -68,7 +69,8 @@ router.delete('/:appId/documents/:docId', ownsApplication, async (req, res) => {
     }
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 

@@ -3,16 +3,9 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ApplicationCard from './ApplicationCard';
 import { PlusIcon } from './Icons';
 import useMediaQuery from '../hooks/useMediaQuery';
+import { STAGE_COLORS } from '../stages';
 import './Board.css';
 
-const STATUS_COLORS = {
-  'Wishlist': '#9ca3af',
-  'Applied': '#3b82f6',
-  'OA / Assessment': '#8b5cf6',
-  'Interviewing': '#f59e0b',
-  'Offer': '#22c55e',
-  'Rejected': '#ef4444',
-};
 
 export default function Board({ applications, statuses, onStatusChange, onSelectApp, onAddToColumn }) {
   // On phones the board is one vertical page with one section per stage.
@@ -40,9 +33,9 @@ export default function Board({ applications, statuses, onStatusChange, onSelect
           return (
             <section key={status} className="board-column" aria-label={status}>
               <div className="column-header">
-                <span className="column-dot" style={{ background: STATUS_COLORS[status] }} />
+                <span className="stage-dot" style={{ background: STAGE_COLORS[status] }} />
                 <span className="column-title">{status}</span>
-                <span className="column-count">{apps.length}</span>
+                <span className="column-count tabular">{apps.length}</span>
                 <button
                   className="column-add"
                   onClick={() => onAddToColumn(status)}

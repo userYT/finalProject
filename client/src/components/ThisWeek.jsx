@@ -1,118 +1,88 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import CompanyAvatar from './CompanyAvatar';
+import { CalendarIcon, BellIcon, ClockIcon } from './Icons';
+import { daysUntil, formatShort, relativeDay, urgency, parseDate } from '../utils/dates';
+import { dateLabel } from '../stages';
 import './ThisWeek.css';
 
-export default function ThisWeek({ applications, onSelectApp }) {
-  const items = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const nextWeek = new Date(today);
-    nextWeek.setDate(nextWeek.getDate() + 7);
+const KIND_ICONS = { Deadline: ClockIcon, Interview: CalendarIcon, Reminder: BellIcon };
+const COLLAPSED_COUNT = 4;
 
+// Everything that needs attention in the next 7 days, soonest first.
+// Unfinished reminders that are already late are included, marked Overdue.
+export default function ThisWeek({ applications, onSelectApp }) {
+  const [showAll, setShowAll] = useState(false);
+
+  const items = useMemo(() => {
     const result = [];
+    const add = (dateValue, kind, title, app, allowOverdue = false) => {
+      const days = daysUntil(dateValue);
+      if (days === null || days > 7 || (days < 0 && !allowOverdue)) return;
+      result.push({ date: parseDate(dateValue), days, kind, title, app });
+    };
 
     applications.forEach((app) => {
-      // Rejected applications need no action, so they never appear in This Week.
+      // Rejected applications need no action, so they never appear here.
       if (app.status === 'Rejected') return;
-      if (app.deadline) {
-        const d = new Date(app.deadline);
-        if (d >= today && d <= nextWeek) {
-          result.push({
-            date: d,
-            company: app.company,
-            type: 'Deadline',
-            description: `${app.status === 'OA / Assessment' ? 'OA due' : app.status === 'Interviewing' ? 'Final interview' : 'Apply by'} · ${app.position.substring(0, 20)}...`,
-            app,
-          });
-        }
-      }
-
-      if (app.reminders) {
-        app.reminders.forEach((rem) => {
-          if (rem.date && !rem.is_done) {
-            const d = new Date(rem.date);
-            if (d >= today && d <= nextWeek) {
-              result.push({
-                date: d,
-                company: app.company,
-                type: 'Reminder',
-                description: rem.text.substring(0, 30) + (rem.text.length > 30 ? '...' : ''),
-                app,
-              });
-            }
-          }
-        });
-      }
-
-      if (app.rounds) {
-        app.rounds.forEach((round) => {
-          if (round.date) {
-            const d = new Date(round.date);
-            if (d >= today && d <= nextWeek) {
-              result.push({
-                date: d,
-                company: app.company,
-                type: 'Deadline',
-                description: `${round.name} · ${app.position.substring(0, 20)}...`,
-                app,
-              });
-            }
-          }
-        });
-      }
+      if (app.deadline) add(app.deadline, 'Deadline', `${dateLabel(app.status)} · ${app.position}`, app);
+      (app.rounds || []).forEach((r) => r.date && add(r.date, 'Interview', `${r.name} · ${app.position}`, app));
+      (app.reminders || []).forEach((r) => r.date && !r.is_done && add(r.date, 'Reminder', r.text, app, true));
     });
 
-    result.sort((a, b) => a.date - b.date);
-    return result;
+    return result.sort((a, b) => a.days - b.days);
   }, [applications]);
 
   if (items.length === 0) return null;
 
-  const deadlines = items.filter((i) => i.type === 'Deadline').length;
-  const reminders = items.filter((i) => i.type === 'Reminder').length;
-
-  const formatDate = (d) => {
-    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    return { month: months[d.getMonth()], day: d.getDate() };
-  };
-
-  const daysFromNow = (d) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Tomorrow';
-    return `In ${diff} days`;
-  };
+  const urgentCount = items.filter((i) => i.days <= 2).length;
+  const visible = showAll ? items : items.slice(0, COLLAPSED_COUNT);
 
   return (
-    <div className="this-week">
+    <section className="this-week" aria-labelledby="this-week-title">
       <div className="this-week-header">
-        <h2>This week</h2>
+        <h2 id="this-week-title">This week</h2>
         <span className="this-week-summary">
-          {deadlines} deadline{deadlines !== 1 ? 's' : ''} and {reminders} reminder{reminders !== 1 ? 's' : ''} in the next 7 days
+          {items.length} item{items.length !== 1 ? 's' : ''} in the next 7 days
+          {urgentCount > 0 && (
+            <span className="this-week-urgent"> · {urgentCount} due within 2 days</span>
+          )}
         </span>
+        {items.length > COLLAPSED_COUNT && (
+          <button className="btn-ghost this-week-toggle" onClick={() => setShowAll((s) => !s)}>
+            {showAll ? 'Show less' : `Show all ${items.length}`}
+          </button>
+        )}
       </div>
-      <div className="this-week-cards">
-        {items.map((item, i) => {
-          const { month, day } = formatDate(item.date);
+
+      <ul className="this-week-list">
+        {visible.map((item, i) => {
+          const level = urgency(item.days);
+          const Icon = KIND_ICONS[item.kind];
           return (
-            <div key={i} className="week-card" onClick={() => onSelectApp(item.app)}>
-              <div className="week-card-date">
-                <span className="week-card-month">{month}</span>
-                <span className="week-card-day">{day}</span>
-              </div>
-              <div className="week-card-info">
-                <div className="week-card-top">
-                  <span className="week-card-company">{item.company}</span>
-                  <span className={`week-card-badge ${item.type.toLowerCase()}`}>{item.type}</span>
-                </div>
-                <div className="week-card-desc">{item.description}</div>
-                <div className="week-card-until">{daysFromNow(item.date)}</div>
-              </div>
-            </div>
+            <li key={`${item.app.id}-${item.kind}-${i}`}>
+              <button className={`week-item week-${level}`} onClick={() => onSelectApp(item.app)}>
+                <span className="week-date tabular">
+                  <span className="week-month">{formatShort(item.date).split(' ')[0]}</span>
+                  <span className="week-day">{item.date.getDate()}</span>
+                </span>
+                <span className="week-body">
+                  <span className="week-top">
+                    <CompanyAvatar name={item.app.company} size="sm" />
+                    <span className="week-company">{item.app.company}</span>
+                  </span>
+                  <span className="week-title">{item.title}</span>
+                  <span className="week-meta">
+                    <span className="week-kind"><Icon size={12} /> {item.kind}</span>
+                    <span className={`due due-${level}`}>
+                      {level === 'overdue' ? 'Overdue' : relativeDay(item.days)}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

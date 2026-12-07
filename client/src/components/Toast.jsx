@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, createContext, useContext } from 'react';
+import { useState, useCallback, createContext, useContext } from 'react';
 import { CheckIcon, XIcon, InfoIcon } from './Icons';
 import './Toast.css';
 

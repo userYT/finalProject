@@ -25,9 +25,9 @@ The Rejected column keeps a full record of every application, which students use
 Above the board: a search box (company, role or city), one-click pills for application type, and a location dropdown built from the user's own locations. Type and location were the filters our proposal identified as most important to students, and generic trackers usually do not offer them.
 
 ### 7. Visual style
-- A warm off-white background (`#F5F0E8`) with white cards and a dark green accent (`#2D4F3F`) for primary actions. The calm palette suits a stressful topic, and the single accent color makes the main actions easy to find.
-- Each stage has its own color dot (gray, blue, purple, amber, green, red), so users can recognize columns without reading the labels.
-- System fonts (`-apple-system`, Segoe UI, Roboto) for fast loading and a native feel on every platform.
+- A warm off-white background (`#F6F4EF`) with white cards and a dark green accent (`#234A3B`) for primary actions. The calm palette suits a stressful topic, and the single accent color makes the main actions easy to find.
+- **Color has only two jobs: stage and urgency.** Each stage has its own color dot (gray, blue, purple, amber, green, red), so users can recognize columns without reading the labels. Dates turn amber within 7 days and red within 2 days or when overdue. Everything else (company avatars, type tags, borders) is neutral, so a colored element always means something.
+- Inter, a typeface designed for screens, is bundled with the app (not loaded from a third-party server), with tabular numbers in counts and dates so they line up.
 
 ### 8. Responsive layout
 - **Board on phones:** the board becomes one vertical page. Each stage is a section, one below the other, so nothing needs sideways swiping; a card can be dragged to any section, or moved by changing its status in the details view.
@@ -67,4 +67,10 @@ Most of the problems were not in the core flows (adding a card, dragging it, ope
 - **Readable secondary text.** Light gray labels (dates, counts, hints) were below the WCAG AA contrast ratio of 4.5:1. They now use a darker gray that passes on both the white cards and the beige page.
 - **Phone layout.** Testing on phones showed that swiping sideways through six columns was tiring and the add form needed a long scroll to reach Save. The board is now one vertical page with a section per stage, and dialogs are bottom sheets with the Save button always visible. Short fields (Deadline and Column, Type and Location) sit side by side, and the read-only season field became a line in the subtitle, so the form fits on one phone screen. The sign-in form now uses the full screen width.
 - **Small fixes.** The "+" button on a column now opens the form with that column already selected, the details view shows the card's real season instead of always "Fall 2026", all six columns fit on a laptop screen, and the navigation bar fits on one line on phones.
+- **Design system.** All colors, type sizes, spacing, corner radii, shadows and animation timings are defined once as CSS variables, and every component uses the same button, input, chip and dialog styles. This keeps the app consistent (*consistency and standards*) and made the later fixes below one-line changes.
+- **Stage bar in the details view.** The status drop-down was replaced by a row of steps (Wishlist, Applied, OA, Interview, Offer) that shows finished stages with a check and the current one highlighted. One click moves the application, and "Mark rejected" is a separate button so it is never picked by accident (*recognition rather than recall*).
+- **Dates that say how soon.** Cards and This Week show "Apply by Dec 10 · In 3 days" instead of a bare date, and the date label follows the stage (Apply by, OA due, Interview, Decide by). This Week sorts by urgency and marks items due within 2 days in red.
+- **Account menu.** The name, email, Change password and Sign out moved into a menu behind the avatar, so the header only holds the season switcher and Add application.
+- **No more waiting after a drag.** Moving a card updates the board immediately and saves in the background; if saving fails the card moves back and a toast explains why.
+- **Fixed bugs found during the redesign.** Dates showed one day early for users in US time zones, the job posting link could not be edited after creating a card, uploaded documents could not be downloaded, and clearing a deadline did not save. The server now also rejects unknown statuses and types and no longer sends internal error messages to the browser.
 - Hardened authentication (see [AUTH.md](AUTH.md)): rate limiting on sign-in, per-user access checks on every application and document, and documents downloadable only by their owner.

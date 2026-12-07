@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CalendarIcon, BoardIcon, FileIcon } from '../components/Icons';
+import Logo from '../components/Logo';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -58,18 +59,9 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <div className="login-left">
+      <section className="login-left" aria-label="About Fika">
         <div className="login-brand">
-          <div className="brand-icon">
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="6" fill="#2D4F3F"/>
-              <circle cx="10" cy="12" r="2" fill="#F5F0E8"/>
-              <circle cx="18" cy="12" r="2" fill="#F5F0E8"/>
-              <path d="M8 18 C8 14, 20 14, 20 18" stroke="#F5F0E8" strokeWidth="1.5" fill="none"/>
-              <line x1="10" y1="8" x2="10" y2="6" stroke="#F5F0E8" strokeWidth="1.5"/>
-              <line x1="18" y1="8" x2="18" y2="6" stroke="#F5F0E8" strokeWidth="1.5"/>
-            </svg>
-          </div>
+          <Logo size={30} />
           <span className="brand-name">Fika</span>
         </div>
         <h1 className="login-headline">
@@ -80,26 +72,27 @@ export default function LoginPage() {
           Track deadlines, online assessments and interviews{' '}<br />
           for the whole recruiting season. Free, with no setup.
         </p>
-        <div className="login-features">
-          <div className="feature">
-            <span className="feature-icon"><CalendarIcon size={18} /></span>
-            <span>See what is due this week at a glance</span>
-          </div>
-          <div className="feature">
-            <span className="feature-icon"><BoardIcon size={18} /></span>
-            <span>Drag cards as you move through each round</span>
-          </div>
-          <div className="feature">
-            <span className="feature-icon"><FileIcon size={18} /></span>
-            <span>Keep notes and files for every interview</span>
-          </div>
-        </div>
-      </div>
 
-      <div className="login-right">
+        <ProductPreview />
+
+        <ul className="login-features">
+          <li><CalendarIcon size={16} /> See what is due this week</li>
+          <li><BoardIcon size={16} /> Drag cards through each round</li>
+          <li><FileIcon size={16} /> Notes and files for every interview</li>
+        </ul>
+      </section>
+
+      <section className="login-right">
         <div className="login-card">
-          <div className="login-tabs">
+          <h2 className="login-card-title">{isSignIn ? 'Welcome back' : 'Create your account'}</h2>
+          <p className="login-card-subtitle">
+            {isSignIn ? 'Sign in to see your board.' : 'It takes less than a minute.'}
+          </p>
+
+          <div className="login-tabs" role="tablist" aria-label="Sign in or create an account">
             <button
+              role="tab"
+              aria-selected={isSignIn}
               className={`login-tab ${isSignIn ? 'active' : ''}`}
               type="button"
               onClick={() => switchMode(true)}
@@ -107,6 +100,8 @@ export default function LoginPage() {
               Sign in
             </button>
             <button
+              role="tab"
+              aria-selected={!isSignIn}
               className={`login-tab ${!isSignIn ? 'active' : ''}`}
               type="button"
               onClick={() => switchMode(false)}
@@ -118,10 +113,11 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="login-form">
             {notice && <p className="login-notice" role="status">{notice}</p>}
             {!isSignIn && (
-              <div className="form-group">
-                <label htmlFor="login-name">Name</label>
+              <div className="field">
+                <label className="field-label" htmlFor="login-name">Name</label>
                 <input
                   id="login-name"
+                  className="input"
                   autoComplete="name"
                   type="text"
                   placeholder="Your name"
@@ -130,10 +126,11 @@ export default function LoginPage() {
                 />
               </div>
             )}
-            <div className="form-group">
-              <label htmlFor="login-email">Email</label>
+            <div className="field">
+              <label className="field-label" htmlFor="login-email">Email</label>
               <input
                 id="login-email"
+                className="input"
                 autoComplete="email"
                 type="email"
                 placeholder="netid@illinois.edu"
@@ -142,19 +139,21 @@ export default function LoginPage() {
                 required
               />
             </div>
-            <div className="form-group">
-              <label htmlFor="login-password">Password</label>
+            <div className="field">
+              <label className="field-label" htmlFor="login-password">Password</label>
               <input
                 id="login-password"
+                className="input"
                 type="password"
                 autoComplete={isSignIn ? 'current-password' : 'new-password'}
                 minLength={isSignIn ? undefined : 8}
                 placeholder={isSignIn ? 'Your password' : 'At least 8 characters'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={!isSignIn ? 'login-password-hint' : undefined}
                 required
               />
-              {!isSignIn && <span className="login-hint">At least 8 characters.</span>}
+              {!isSignIn && <span id="login-password-hint" className="field-hint">At least 8 characters.</span>}
             </div>
 
             <label className="login-remember">
@@ -168,11 +167,50 @@ export default function LoginPage() {
 
             {error && <p className="login-error" role="alert">{error}</p>}
 
-            <button type="submit" className="login-submit" disabled={loading}>
-              {loading ? 'Please wait...' : isSignIn ? 'Sign in' : 'Create account'}
+            <button type="submit" className="btn-primary login-submit" disabled={loading}>
+              {loading ? 'Please wait…' : isSignIn ? 'Sign in' : 'Create account'}
             </button>
           </form>
         </div>
+        <p className="login-footnote">Your data is private: only you can see your applications and files.</p>
+      </section>
+    </div>
+  );
+}
+
+// A small, static picture of the board, so people see the product before signing up.
+function ProductPreview() {
+  const columns = [
+    { name: 'Applied', color: 'var(--stage-applied)', cards: [['Stripe', 'SWE Intern', 'Apply by Dec 12']] },
+    { name: 'Interviewing', color: 'var(--stage-interviewing)', cards: [['Notion', 'Frontend Intern', 'Tomorrow', true], ['Figma', 'Design Intern']] },
+    { name: 'Offer', color: 'var(--stage-offer)', cards: [['Datadog', 'SWE Intern', 'Decide by Dec 20']] },
+  ];
+  return (
+    <div className="preview" aria-hidden="true">
+      <div className="preview-bar">
+        <span /><span /><span />
+      </div>
+      <div className="preview-board">
+        {columns.map((col) => (
+          <div key={col.name} className="preview-col">
+            <div className="preview-col-head">
+              <span className="stage-dot" style={{ background: col.color }} />
+              {col.name}
+            </div>
+            {col.cards.map(([company, role, due, urgent]) => (
+              <div key={company} className="preview-card">
+                <div className="preview-card-top">
+                  <span className="preview-avatar">{company[0]}</span>
+                  <div>
+                    <div className="preview-company">{company}</div>
+                    <div className="preview-role">{role}</div>
+                  </div>
+                </div>
+                {due && <div className={`preview-due ${urgent ? 'urgent' : ''}`}>{due}</div>}
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

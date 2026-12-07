@@ -37,7 +37,7 @@ export function EmptyBoard({ seasonName, onAdd }) {
         Add the first company you are applying to. Drag its card across the columns as you
         move from Wishlist to Offer, and anything due in the next 7 days shows up in This Week.
       </p>
-      <button className="empty-cta" onClick={onAdd}>
+      <button className="btn-primary" onClick={onAdd}>
         <PlusIcon size={16} /> Add your first application
       </button>
     </div>
@@ -51,7 +51,7 @@ export function NoMatches({ onClear }) {
       <div className="empty-icon"><SearchIcon size={24} /></div>
       <h3>No applications match these filters</h3>
       <p>Try another search, or show every application again.</p>
-      <button className="empty-secondary" onClick={onClear}>Clear filters</button>
+      <button className="btn-secondary" onClick={onClear}>Clear filters</button>
     </div>
   );
 }

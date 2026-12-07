@@ -1,126 +1,152 @@
 .board {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(200px, 1fr));
+  gap: 12px;
   overflow-x: auto;
-  padding-bottom: 24px;
-  min-height: 400px;
+  padding-bottom: 8px;
+  align-items: start;
 }
 
 .board-column {
-  flex: 1;
-  /* Narrow enough that all six columns fit on a laptop screen without scrolling. */
-  min-width: 200px;
-  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: rgba(233, 228, 218, 0.45);
+  border-radius: var(--radius-lg);
+  padding: 4px 6px 6px;
 }
 
 .column-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 4px;
-  margin-bottom: 10px;
-}
-
-.column-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  height: 40px;
+  padding: 0 6px 0 8px;
 }
 
 .column-title {
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: #1a1a1a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .column-count {
-  font-size: 13px;
-  color: #6b6b6b;
-  margin-left: 2px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-tertiary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 0 7px;
+  line-height: 18px;
 }
 
+/* The add button is quiet until the column is hovered or the button is focused. */
 .column-add {
   margin-left: auto;
-  width: 26px;
-  height: 26px;
-  border: 1px dashed #d4cfc5;
-  border-radius: 6px;
-  background: transparent;
-  color: #8a8a8a;
-  font-size: 16px;
-  cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  opacity: 0.55;
+  transition: opacity var(--fast) var(--ease), background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.board-column:hover .column-add,
+.column-add:focus-visible {
+  opacity: 1;
 }
 
 .column-add:hover {
-  border-color: #999;
-  color: #666;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
 }
 
 .column-cards {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 100px;
-  padding: 4px;
-  border-radius: 12px;
-  transition: background 0.2s;
+  gap: 8px;
+  min-height: 72px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  transition: background var(--normal) var(--ease);
 }
 
 .column-cards.dragging-over {
-  background: rgba(45, 79, 63, 0.04);
+  background: var(--brand-soft);
 }
 
-.dragging {
-  opacity: 0.9;
+.dragging .app-card {
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-strong);
+  transform: rotate(1.5deg);
 }
 
 .column-empty {
   margin: 0;
-  padding: 14px 8px;
+  padding: 18px 8px;
   text-align: center;
-  font-size: 13px;
-  color: #6b6b6b;
-  border: 1px dashed #e0ddd7;
-  border-radius: 10px;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
 }
 
-/* Phones: the board is one vertical page with one white section per stage,
+/* Laptop widths: columns keep a readable width and the board scrolls. */
+@media (max-width: 1200px) {
+  .board {
+    grid-template-columns: repeat(6, minmax(220px, 1fr));
+  }
+}
+
+/* Phones and tablets: one vertical page with a section per stage,
    so nothing needs sideways swiping. */
 .board-stacked {
+  display: flex;
   flex-direction: column;
   overflow-x: visible;
+  align-items: stretch;
   gap: 12px;
-  min-height: 0;
 }
 
 .board-stacked .board-column {
-  min-width: 0;
-  max-width: none;
-  background: white;
-  border: 1px solid #eee9e0;
-  border-radius: 14px;
-  padding: 4px 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  padding: 4px 10px 10px;
 }
 
 .board-stacked .column-header {
   min-height: 44px;
-  margin-bottom: 4px;
+  padding: 0 2px;
 }
 
-.board-stacked .column-cards {
-  min-height: 0;
-  padding: 4px 0 0;
+.board-stacked .column-title {
+  font-size: var(--text-base);
 }
 
 .board-stacked .column-add {
+  opacity: 1;
   width: 36px;
   height: 36px;
 }
 
+.board-stacked .column-cards {
+  min-height: 0;
+}
+
+.board-stacked .app-card {
+  box-shadow: none;
+}
+
 .board-stacked .column-empty {
-  padding: 10px 8px;
+  padding: 12px 8px;
 }

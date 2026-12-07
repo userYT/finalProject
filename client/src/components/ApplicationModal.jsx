@@ -2,56 +2,57 @@ import { useState } from 'react';
 import api from '../api';
 import { useToast } from './Toast';
 import useEscape from '../hooks/useEscape';
-import { XIcon, UploadIcon, BellIcon, TrashIcon } from './Icons';
+import CompanyAvatar from './CompanyAvatar';
+import { XIcon, UploadIcon, BellIcon, TrashIcon, FileIcon, CheckIcon, ExternalIcon, CalendarIcon } from './Icons';
+import { PIPELINE, SHORT_NAMES, STAGE_COLORS, dateLabel } from '../stages';
+import { daysUntil, formatShort, relativeDay, urgency, toInputValue } from '../utils/dates';
 import './Modal.css';
-
-const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
 
 export default function ApplicationModal({ application, seasonName, onClose, onUpdate, onDelete, onRefresh }) {
   useEscape(onClose);
-  const [status, setStatus] = useState(application.status);
-  const [deadline, setDeadline] = useState(application.deadline ? application.deadline.substring(0, 10) : '');
-  const [jobUrl, setJobUrl] = useState(application.job_posting_url || '');
+  const app = application;
+  const [jobUrl, setJobUrl] = useState(app.job_posting_url || '');
 
   const [roundName, setRoundName] = useState('');
   const [roundDate, setRoundDate] = useState('');
   const [roundNotes, setRoundNotes] = useState('');
-
   const [reminderText, setReminderText] = useState('');
   const [reminderDate, setReminderDate] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   const { addToast } = useToast();
-  const app = application;
+  const status = app.status;
+  const rejected = status === 'Rejected';
+  const stageIndex = PIPELINE.indexOf(status);
+  const deadlineDays = app.deadline ? daysUntil(app.deadline) : null;
 
   const handleStatusChange = async (newStatus) => {
-    setStatus(newStatus);
-    await onUpdate(app.id, { status: newStatus });
+    if (newStatus === status) return;
+    if (await onUpdate(app.id, { status: newStatus })) addToast(`Moved to ${newStatus}`);
   };
 
-  const handleDeadlineChange = async (val) => {
-    setDeadline(val);
-    await onUpdate(app.id, { deadline: val || null });
-  };
+  const handleDeadlineChange = (val) => onUpdate(app.id, { deadline: val || null });
 
   const handleJobUrlBlur = async () => {
-    if (jobUrl !== (app.job_posting_url || '')) {
-      await onUpdate(app.id, { job_posting_url: jobUrl });
+    const url = jobUrl.trim();
+    if (url !== (app.job_posting_url || '')) {
+      if (await onUpdate(app.id, { job_posting_url: url })) addToast(url ? 'Link saved' : 'Link removed');
     }
   };
 
-  const handleAddRound = async () => {
+  const handleAddRound = async (e) => {
+    e.preventDefault();
     if (!roundName.trim()) return;
     try {
       const { data } = await api.post(`/applications/${app.id}/rounds`, {
-        name: roundName, date: roundDate || null, notes: roundNotes,
+        name: roundName.trim(), date: roundDate || null, notes: roundNotes,
       });
-      const updated = { ...app, rounds: [...(app.rounds || []), data] };
-      onRefresh(updated);
+      onRefresh({ ...app, rounds: [...(app.rounds || []), data] });
       setRoundName('');
       setRoundDate('');
       setRoundNotes('');
       addToast('Round added');
-    } catch (err) {
+    } catch {
       addToast('Failed to add round', { type: 'error' });
     }
   };
@@ -59,26 +60,25 @@ export default function ApplicationModal({ application, seasonName, onClose, onU
   const handleDeleteRound = async (roundId) => {
     try {
       await api.delete(`/applications/${app.id}/rounds/${roundId}`);
-      const updated = { ...app, rounds: app.rounds.filter((r) => r.id !== roundId) };
-      onRefresh(updated);
+      onRefresh({ ...app, rounds: app.rounds.filter((r) => r.id !== roundId) });
       addToast('Round removed');
-    } catch (err) {
+    } catch {
       addToast('Failed to delete round', { type: 'error' });
     }
   };
 
-  const handleAddReminder = async () => {
+  const handleAddReminder = async (e) => {
+    e.preventDefault();
     if (!reminderText.trim()) return;
     try {
       const { data } = await api.post(`/applications/${app.id}/reminders`, {
-        text: reminderText, date: reminderDate || null,
+        text: reminderText.trim(), date: reminderDate || null,
       });
-      const updated = { ...app, reminders: [...(app.reminders || []), data] };
-      onRefresh(updated);
+      onRefresh({ ...app, reminders: [...(app.reminders || []), data] });
       setReminderText('');
       setReminderDate('');
       addToast('Reminder set');
-    } catch (err) {
+    } catch {
       addToast('Failed to add reminder', { type: 'error' });
     }
   };
@@ -86,219 +86,298 @@ export default function ApplicationModal({ application, seasonName, onClose, onU
   const handleToggleReminder = async (rem) => {
     try {
       await api.put(`/applications/${app.id}/reminders/${rem.id}`, { is_done: !rem.is_done });
-      const updated = {
+      onRefresh({
         ...app,
-        reminders: app.reminders.map((r) => r.id === rem.id ? { ...r, is_done: !r.is_done } : r),
-      };
-      onRefresh(updated);
-    } catch (err) {
+        reminders: app.reminders.map((r) => (r.id === rem.id ? { ...r, is_done: !r.is_done } : r)),
+      });
+    } catch {
       addToast('Failed to update reminder', { type: 'error' });
     }
   };
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      addToast('Files can be up to 10 MB', { type: 'error' });
+      return;
+    }
     const formData = new FormData();
     formData.append('file', file);
+    setUploading(true);
     try {
       const { data } = await api.post(`/applications/${app.id}/documents`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const updated = { ...app, documents: [...(app.documents || []), data] };
-      onRefresh(updated);
+      onRefresh({ ...app, documents: [...(app.documents || []), data] });
       addToast('File uploaded');
-    } catch (err) {
+    } catch {
       addToast('Failed to upload file', { type: 'error' });
+    }
+    setUploading(false);
+  };
+
+  // Downloads go through the API with the user's token, so they cannot be plain links.
+  const handleDownload = async (doc) => {
+    try {
+      const { data } = await api.get(`/applications/${app.id}/documents/${doc.id}/download`, { responseType: 'blob' });
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = doc.original_name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      addToast('Could not download this file', { type: 'error' });
     }
   };
 
   const handleDeleteDoc = async (docId) => {
     try {
       await api.delete(`/applications/${app.id}/documents/${docId}`);
-      const updated = { ...app, documents: app.documents.filter((d) => d.id !== docId) };
-      onRefresh(updated);
+      onRefresh({ ...app, documents: app.documents.filter((d) => d.id !== docId) });
       addToast('Document removed');
-    } catch (err) {
+    } catch {
       addToast('Failed to delete document', { type: 'error' });
     }
   };
 
-  const deadlineLabel = () => {
-    if (status === 'Interviewing') return 'TECHNICAL INTERVIEW';
-    if (status === 'OA / Assessment') return 'OA DUE';
-    if (status === 'Offer') return 'DECIDE BY';
-    if (status === 'Rejected') return 'DATE';
-    return 'APPLY BY';
-  };
-
-  const daysFromNow = (dateStr) => {
-    if (!dateStr) return '';
-    const d = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Tomorrow';
-    if (diff < 0) return `${Math.abs(diff)} days ago`;
-    return `in ${diff} days`;
-  };
+  const rounds = app.rounds || [];
+  const documents = app.documents || [];
+  const reminders = app.reminders || [];
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close"><XIcon size={18} /></button>
-
         <div className="detail-header">
-          <div className="detail-avatar" style={{ backgroundColor: getAvatarColor(app.company) }}>
-            {app.company.charAt(0).toUpperCase()}
-          </div>
-          <div>
+          <CompanyAvatar name={app.company} size="lg" />
+          <div className="detail-heading">
             <h2 id="detail-title" className="detail-company">{app.company}</h2>
             <p className="detail-position">{app.position}</p>
             <div className="detail-tags">
-              <span className="detail-tag">{app.type}</span>
-              {app.location && <span className="detail-tag">{app.location}</span>}
-              {seasonName && <span className="detail-tag">{seasonName}</span>}
+              <span className="chip">{app.type}</span>
+              {app.location && <span className="chip">{app.location}</span>}
+              {seasonName && <span className="chip">{seasonName}</span>}
             </div>
           </div>
+          <button className="icon-btn modal-close" onClick={onClose} aria-label="Close"><XIcon size={18} /></button>
+        </div>
+
+        {/* Stage bar: where this application is in the pipeline. Click a step to move it. */}
+        <div className="stage-section">
+          <div className="stage-bar" role="radiogroup" aria-label="Stage">
+            {PIPELINE.map((stage, i) => {
+              const state = rejected ? 'idle' : i < stageIndex ? 'done' : i === stageIndex ? 'current' : 'idle';
+              return (
+                <button
+                  key={stage}
+                  role="radio"
+                  aria-checked={status === stage}
+                  className={`stage-step stage-${state}`}
+                  style={{ '--stage-color': STAGE_COLORS[stage] }}
+                  onClick={() => handleStatusChange(stage)}
+                >
+                  <span className="stage-marker">{state === 'done' ? <CheckIcon size={11} /> : i + 1}</span>
+                  <span className="stage-name">{SHORT_NAMES[stage] || stage}</span>
+                </button>
+              );
+            })}
+          </div>
+          {rejected ? (
+            <div className="stage-rejected-note">
+              <span className="stage-reject active">Rejected</span>
+              <button className="btn-ghost stage-restore" onClick={() => handleStatusChange('Applied')}>
+                Move back to Applied
+              </button>
+            </div>
+          ) : (
+            <button className="stage-reject" onClick={() => handleStatusChange('Rejected')}>
+              Mark rejected
+            </button>
+          )}
         </div>
 
         <div className="detail-fields">
-          <div className="detail-field">
-            <label>STATUS</label>
-            <select value={status} onChange={(e) => handleStatusChange(e.target.value)}>
-              {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-          <div className="detail-field">
-            <label>{deadlineLabel()}</label>
-            <input type="date" value={deadline} onChange={(e) => handleDeadlineChange(e.target.value)} />
-          </div>
-          <div className="detail-field">
-            <label>JOB POSTING</label>
-            {jobUrl ? (
-              <a href={jobUrl} target="_blank" rel="noreferrer" className="job-link">{jobUrl}</a>
-            ) : (
-              <span className="no-link">No link saved</span>
+          <div className="field">
+            <label className="field-label" htmlFor="detail-deadline">{dateLabel(status)}</label>
+            <input
+              id="detail-deadline"
+              className="input"
+              type="date"
+              value={toInputValue(app.deadline)}
+              onChange={(e) => handleDeadlineChange(e.target.value)}
+            />
+            {deadlineDays !== null && !rejected && (
+              <span className={`due due-${urgency(deadlineDays)}`}>
+                {deadlineDays < 0 ? 'Overdue' : relativeDay(deadlineDays)}
+              </span>
             )}
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="detail-url">Job posting</label>
+            <div className="url-field">
+              <input
+                id="detail-url"
+                className="input"
+                type="url"
+                inputMode="url"
+                placeholder="Paste the link to the posting"
+                value={jobUrl}
+                onChange={(e) => setJobUrl(e.target.value)}
+                onBlur={handleJobUrlBlur}
+              />
+              {app.job_posting_url && (
+                <a
+                  className="icon-btn url-open"
+                  href={app.job_posting_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open job posting in a new tab"
+                  title="Open posting"
+                >
+                  <ExternalIcon size={16} />
+                </a>
+              )}
+            </div>
           </div>
         </div>
 
         <div className="detail-body">
-          <div className="detail-left">
+          <section className="detail-section">
             <h3>Interview notes</h3>
-            {(!app.rounds || app.rounds.length === 0) ? (
+            {rounds.length === 0 ? (
               <p className="empty-text">No rounds yet. Add notes after each interview so you are ready for the next one.</p>
             ) : (
-              <div className="rounds-list">
-                {app.rounds.map((round) => (
-                  <div key={round.id} className="round-item">
-                    <div className="round-header">
-                      <strong>{round.name}</strong>
-                      {round.date && <span className="round-date">{new Date(round.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {daysFromNow(round.date)}</span>}
-                      <button className="round-delete" onClick={() => handleDeleteRound(round.id)}>&times;</button>
-                    </div>
-                    {round.notes && <p className="round-notes">{round.notes}</p>}
-                  </div>
-                ))}
-              </div>
+              <ol className="timeline">
+                {rounds.map((round) => {
+                  const d = round.date ? daysUntil(round.date) : null;
+                  return (
+                    <li key={round.id} className="timeline-item">
+                      <div className="timeline-head">
+                        <strong>{round.name}</strong>
+                        {round.date && (
+                          <span className="timeline-date">
+                            {formatShort(round.date)} · {relativeDay(d)}
+                          </span>
+                        )}
+                        <button className="icon-btn item-delete" onClick={() => handleDeleteRound(round.id)} aria-label={`Delete round ${round.name}`}>
+                          <XIcon size={14} />
+                        </button>
+                      </div>
+                      {round.notes && <p className="timeline-notes">{round.notes}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
             )}
 
-            <div className="add-round-form">
-              <h4>Add a round</h4>
-              <div className="form-row">
+            <form className="inline-form" onSubmit={handleAddRound}>
+              <div className="inline-row">
                 <input
+                  className="input"
                   type="text"
-                  placeholder="Round name, e.g. Technical interview 2"
+                  placeholder="Round, e.g. Technical interview"
+                  aria-label="Round name"
                   value={roundName}
                   onChange={(e) => setRoundName(e.target.value)}
                 />
-                <input type="date" value={roundDate} onChange={(e) => setRoundDate(e.target.value)} />
+                <input className="input date-input" type="date" aria-label="Round date" value={roundDate} onChange={(e) => setRoundDate(e.target.value)} />
               </div>
               <textarea
+                className="input"
                 placeholder="What did they ask? What would you do differently next time?"
+                aria-label="Round notes"
                 value={roundNotes}
                 onChange={(e) => setRoundNotes(e.target.value)}
                 rows={3}
               />
-              <button className="btn-primary" onClick={handleAddRound}>Save round</button>
-            </div>
-          </div>
+              <button type="submit" className="btn-secondary" disabled={!roundName.trim()}>Add round</button>
+            </form>
+          </section>
 
-          <div className="detail-right">
-            <h3>Documents</h3>
-            {(!app.documents || app.documents.length === 0) ? (
-              <p className="empty-text">No files yet. Attach the resume version you sent.</p>
-            ) : (
-              <div className="docs-list">
-                {app.documents.map((doc) => (
-                  <div key={doc.id} className="doc-item">
-                    <span>{doc.original_name}</span>
-                    <button className="doc-delete" onClick={() => handleDeleteDoc(doc.id)}>&times;</button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <label className="upload-btn">
-              <span className="icon-label"><UploadIcon size={15} /> Upload resume or file</span>
-              <input type="file" onChange={handleFileUpload} hidden />
-            </label>
+          <div className="detail-side">
+            <section className="detail-section">
+              <h3>Documents</h3>
+              {documents.length > 0 && (
+                <ul className="item-list">
+                  {documents.map((doc) => (
+                    <li key={doc.id} className="list-item">
+                      <FileIcon size={15} />
+                      <button className="doc-name" onClick={() => handleDownload(doc)} title="Download">
+                        {doc.original_name}
+                      </button>
+                      <button className="icon-btn item-delete" onClick={() => handleDeleteDoc(doc.id)} aria-label={`Delete ${doc.original_name}`}>
+                        <XIcon size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <label className={`upload-zone ${uploading ? 'is-busy' : ''}`}>
+                <UploadIcon size={16} />
+                <span>{uploading ? 'Uploading…' : documents.length ? 'Upload another file' : 'Upload the resume you sent'}</span>
+                <span className="upload-hint">PDF or any file, up to 10 MB</span>
+                <input type="file" onChange={handleFileUpload} className="visually-hidden" disabled={uploading} />
+              </label>
+            </section>
 
-            <h3>Reminders</h3>
-            {(!app.reminders || app.reminders.length === 0) ? (
-              <p className="empty-text">No reminders set.</p>
-            ) : (
-              <div className="reminders-list">
-                {app.reminders.map((rem) => (
-                  <div key={rem.id} className={`reminder-item ${rem.is_done ? 'done' : ''}`}>
-                    <div className="reminder-content">
-                      <span className="reminder-icon"><BellIcon size={15} /></span>
-                      <div>
-                        <span className="reminder-text">{rem.text}</span>
-                        {rem.date && <span className="reminder-date">{new Date(rem.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {daysFromNow(rem.date)}</span>}
-                      </div>
-                    </div>
-                    <button
-                      className={`reminder-done-btn ${rem.is_done ? 'is-done' : ''}`}
-                      onClick={() => handleToggleReminder(rem)}
-                    >
-                      {rem.is_done ? 'Done' : 'Mark done'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="add-reminder-form">
-              <input
-                type="text"
-                placeholder="e.g. Email recruiter for an update"
-                value={reminderText}
-                onChange={(e) => setReminderText(e.target.value)}
-              />
-              <div className="reminder-actions">
-                <input type="date" value={reminderDate} onChange={(e) => setReminderDate(e.target.value)} />
-                <button className="btn-primary" onClick={handleAddReminder}>Set reminder</button>
-              </div>
-            </div>
+            <section className="detail-section">
+              <h3>Reminders</h3>
+              {reminders.length > 0 && (
+                <ul className="item-list">
+                  {reminders.map((rem) => {
+                    const d = rem.date ? daysUntil(rem.date) : null;
+                    return (
+                      <li key={rem.id} className={`list-item reminder ${rem.is_done ? 'done' : ''}`}>
+                        <button
+                          className={`check ${rem.is_done ? 'checked' : ''}`}
+                          onClick={() => handleToggleReminder(rem)}
+                          aria-label={rem.is_done ? `Mark "${rem.text}" as not done` : `Mark "${rem.text}" as done`}
+                          aria-pressed={rem.is_done}
+                        >
+                          {rem.is_done && <CheckIcon size={12} />}
+                        </button>
+                        <span className="reminder-body">
+                          <span className="reminder-text">{rem.text}</span>
+                          {rem.date && (
+                            <span className={`due ${rem.is_done ? '' : `due-${urgency(d)}`}`}>
+                              <BellIcon size={11} /> {formatShort(rem.date)} · {d < 0 && !rem.is_done ? 'Overdue' : relativeDay(d)}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <form className="inline-form" onSubmit={handleAddReminder}>
+                <input
+                  className="input"
+                  type="text"
+                  placeholder="e.g. Email the recruiter for an update"
+                  aria-label="Reminder"
+                  value={reminderText}
+                  onChange={(e) => setReminderText(e.target.value)}
+                />
+                <div className="inline-row">
+                  <input className="input date-input" type="date" aria-label="Reminder date" value={reminderDate} onChange={(e) => setReminderDate(e.target.value)} />
+                  <button type="submit" className="btn-secondary" disabled={!reminderText.trim()}>
+                    <CalendarIcon size={14} /> Set reminder
+                  </button>
+                </div>
+              </form>
+            </section>
           </div>
         </div>
 
         <div className="detail-footer">
-          <button className="btn-delete" onClick={() => onDelete(app.id)}>
-            <TrashIcon size={15} /> Delete application
+          <button className="btn-ghost btn-delete" onClick={() => onDelete(app.id)}>
+            <TrashIcon size={15} /> Delete
           </button>
           <button className="btn-primary" onClick={onClose}>Done</button>
         </div>
       </div>
     </div>
   );
-}
-
-function getAvatarColor(name) {
-  const colors = ['#dc7c5a', '#5b8a72', '#7c6faa', '#c4915e', '#5a7fb8', '#b85a7f', '#5aacb8', '#8b7355'];
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return colors[Math.abs(hash) % colors.length];
 }

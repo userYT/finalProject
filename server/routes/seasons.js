@@ -13,7 +13,8 @@ router.get('/', async (req, res) => {
     );
     res.json(result.rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -31,7 +32,8 @@ router.post('/', async (req, res) => {
     if (err.code === '23505') {
       return res.status(400).json({ error: 'Season already exists' });
     }
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
@@ -40,7 +42,8 @@ router.delete('/:id', async (req, res) => {
     await pool.query('DELETE FROM seasons WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
