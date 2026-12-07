@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from './Toast';
+import useEscape from '../hooks/useEscape';
 import './ConfirmModal.css';
 
 const MIN_PASSWORD = 8;
@@ -8,6 +9,7 @@ const MIN_PASSWORD = 8;
 export default function ChangePasswordModal({ onClose }) {
   const { changePassword } = useAuth();
   const { addToast } = useToast();
+  useEscape(onClose);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');

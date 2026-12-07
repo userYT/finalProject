@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import ChangePasswordModal from './ChangePasswordModal';
+import { PlusIcon } from './Icons';
 import './Navbar.css';
 
 export default function Navbar({ user, seasons, activeSeason, onSeasonChange, onAddSeason, onAddApplication }) {
@@ -10,7 +11,7 @@ export default function Navbar({ user, seasons, activeSeason, onSeasonChange, on
   const getInitial = (name) => (name ? name.charAt(0).toUpperCase() : '?');
 
   return (
-    <nav className="navbar">
+    <nav className="navbar" aria-label="Main">
       <div className="navbar-left">
         <div className="nav-brand">
           <div className="nav-brand-icon">
@@ -30,20 +31,25 @@ export default function Navbar({ user, seasons, activeSeason, onSeasonChange, on
             <button
               key={s.id}
               className={`season-tab ${activeSeason?.id === s.id ? 'active' : ''}`}
+              aria-pressed={activeSeason?.id === s.id}
               onClick={() => onSeasonChange(s)}
             >
               {s.name}
               <span className="season-count">{s.app_count || 0}</span>
             </button>
           ))}
-          <button className="season-tab add-season" onClick={onAddSeason}>+</button>
+          <button className="season-tab add-season" onClick={onAddSeason} aria-label="Add season" title="Add season">
+            <PlusIcon size={14} />
+          </button>
         </div>
       </div>
       <div className="navbar-right">
         <button className="add-app-btn" onClick={onAddApplication}>
-          <span>+</span> Add application
+          <PlusIcon size={16} />
+          <span className="add-app-label">Add application</span>
+          <span className="add-app-label-short">Add</span>
         </button>
-        <div className="user-avatar" title={user?.name}>
+        <div className="user-avatar" title={user?.name} role="img" aria-label={`Signed in as ${user?.name || 'user'}`}>
           {getInitial(user?.name)}
         </div>
         <button className="sign-out-btn" onClick={() => setShowPassword(true)}>Change password</button>

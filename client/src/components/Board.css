@@ -8,7 +8,8 @@
 
 .board-column {
   flex: 1;
-  min-width: 240px;
+  /* Narrow enough that all six columns fit on a laptop screen without scrolling. */
+  min-width: 200px;
   max-width: 300px;
 }
 

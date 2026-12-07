@@ -58,4 +58,10 @@ Most of the problems were not in the core flows (adding a card, dragging it, ope
 ## Changes after the evaluation that also follow from our proposal
 
 - Added the **Rejected** column from our proposal, with the quiet behavior described in decision 5.
+- **Empty states.** A new user's board used to be six empty columns with no guidance. It now shows a "Start your Fall 2026 board" panel that explains the board in one sentence and offers an "Add your first application" button. When filters hide every card, a "No applications match these filters" panel offers "Clear filters" (Nielsen: *help users recognize, diagnose and recover from errors*).
+- **Loading skeleton.** The plain "Loading..." text was replaced by gray placeholder cards in the shape of the board, so the page does not jump when the real cards arrive (*visibility of system status*). The shimmer animation turns off for users who ask for reduced motion.
+- **Season summary.** Four tiles above the board show Applied, Interviewing, Offers and Response rate (the share of submitted applications that got any answer). Students can see their progress without counting cards.
+- **Consistent icons.** Emoji icons (which look different on every operating system) were replaced by one set of simple line icons drawn in SVG.
+- **Keyboard and screen-reader support.** Every dialog closes with Escape (only the top one, when two are open), dialogs are announced as dialogs, the delete confirmation puts focus on Cancel so a stray Enter never deletes anything, cards open with Enter and move with Space, icon-only buttons have text labels, and every control shows a visible focus ring when used from the keyboard (*flexibility and efficiency of use*; accessibility).
+- **Small fixes.** The "+" button on a column now opens the form with that column already selected, the details view shows the card's real season instead of always "Fall 2026", all six columns fit on a laptop screen, and the navigation bar fits on one line on phones.
 - Hardened authentication (see [AUTH.md](AUTH.md)): rate limiting on sign-in, per-user access checks on every application and document, and documents downloadable only by their owner.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { CalendarIcon, BoardIcon, FileIcon } from '../components/Icons';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -81,15 +82,15 @@ export default function LoginPage() {
         </p>
         <div className="login-features">
           <div className="feature">
-            <span className="feature-icon">&#128197;</span>
+            <span className="feature-icon"><CalendarIcon size={18} /></span>
             <span>See what is due this week at a glance</span>
           </div>
           <div className="feature">
-            <span className="feature-icon">&#128203;</span>
+            <span className="feature-icon"><BoardIcon size={18} /></span>
             <span>Drag cards as you move through each round</span>
           </div>
           <div className="feature">
-            <span className="feature-icon">&#128196;</span>
+            <span className="feature-icon"><FileIcon size={18} /></span>
             <span>Keep notes and files for every interview</span>
           </div>
         </div>

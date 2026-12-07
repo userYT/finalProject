@@ -1,5 +1,6 @@
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ApplicationCard from './ApplicationCard';
+import { PlusIcon } from './Icons';
 import './Board.css';
 
 const STATUS_COLORS = {
@@ -33,7 +34,14 @@ export default function Board({ applications, statuses, onStatusChange, onSelect
               <span className="column-dot" style={{ background: STATUS_COLORS[status] }} />
               <span className="column-title">{status}</span>
               <span className="column-count">{apps.length}</span>
-              <button className="column-add" onClick={() => onAddToColumn(status)}>+</button>
+              <button
+                className="column-add"
+                onClick={() => onAddToColumn(status)}
+                aria-label={`Add application to ${status}`}
+                title={`Add to ${status}`}
+              >
+                <PlusIcon size={14} />
+              </button>
             </div>
             <Droppable droppableId={status}>
               {(provided, snapshot) => (
@@ -50,6 +58,11 @@ export default function Board({ applications, statuses, onStatusChange, onSelect
                           {...provided.draggableProps}
                           {...provided.dragHandleProps}
                           className={snapshot.isDragging ? 'dragging' : ''}
+                          aria-label={`${app.company}, ${app.position}`}
+                          // Space picks the card up (drag and drop); Enter opens its details.
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !snapshot.isDragging) onSelectApp(app);
+                          }}
                         >
                           <ApplicationCard app={app} onClick={() => onSelectApp(app)} />
                         </div>

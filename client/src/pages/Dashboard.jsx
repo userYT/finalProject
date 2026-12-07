@@ -9,6 +9,9 @@ import AddApplicationModal from '../components/AddApplicationModal';
 import ApplicationModal from '../components/ApplicationModal';
 import ConfirmModal from '../components/ConfirmModal';
 import PromptModal from '../components/PromptModal';
+import BoardStats from '../components/BoardStats';
+import { BoardSkeleton, EmptyBoard, NoMatches } from '../components/BoardPlaceholders';
+import { SearchIcon } from '../components/Icons';
 import './Dashboard.css';
 
 const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
@@ -19,7 +22,8 @@ export default function Dashboard() {
   const [activeSeason, setActiveSeason] = useState(null);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
+  // null = closed; otherwise the column the new application starts in.
+  const [addToStatus, setAddToStatus] = useState(null);
   const [selectedApp, setSelectedApp] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('All types');
@@ -42,6 +46,7 @@ export default function Dashboard() {
       const { data } = await api.get('/seasons');
       setSeasons(data);
       if (data.length > 0) setActiveSeason(data[0]);
+      else setLoading(false);
     } catch (err) {
       console.error(err);
     }
@@ -74,7 +79,7 @@ export default function Dashboard() {
     try {
       const { data } = await api.post('/applications', { ...appData, season_id: activeSeason.id });
       setApplications([data, ...applications]);
-      setShowAddModal(false);
+      setAddToStatus(null);
       addToast(`${appData.company} added to ${appData.status}`);
     } catch (err) {
       addToast(err.response?.data?.error || 'Failed to add application', { type: 'error' });
@@ -147,6 +152,14 @@ export default function Dashboard() {
     });
   }, [applications, searchQuery, typeFilter, locationFilter]);
 
+  const filtersActive = searchQuery !== '' || typeFilter !== 'All types' || locationFilter !== 'All locations';
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setTypeFilter('All types');
+    setLocationFilter('All locations');
+  };
+
   const locations = useMemo(() => {
     const locs = [...new Set(applications.map((a) => a.location).filter(Boolean))];
     return ['All locations', ...locs.sort()];
@@ -165,7 +178,7 @@ export default function Dashboard() {
         activeSeason={activeSeason}
         onSeasonChange={setActiveSeason}
         onAddSeason={() => setShowSeasonPrompt(true)}
-        onAddApplication={() => setShowAddModal(true)}
+        onAddApplication={() => setAddToStatus('Wishlist')}
       />
 
       <div className="dashboard-content">
@@ -174,14 +187,20 @@ export default function Dashboard() {
         <div className="board-header">
           <div className="board-title">
             <h2>{activeSeason?.name} board</h2>
-            <span className="app-count">{filteredApps.length} applications</span>
+            <span className="app-count">
+              {loading ? '' : filtersActive
+                ? `${filteredApps.length} of ${applications.length} applications`
+                : `${applications.length} application${applications.length !== 1 ? 's' : ''}`}
+            </span>
           </div>
+          {!loading && applications.length > 0 && <BoardStats applications={applications} />}
           <div className="board-filters">
             <div className="search-box">
-              <span className="search-icon">&#128269;</span>
+              <SearchIcon size={16} className="search-icon" />
               <input
                 type="text"
                 placeholder="Search company, role or city"
+                aria-label="Search applications"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -191,6 +210,7 @@ export default function Dashboard() {
                 <button
                   key={t}
                   className={`filter-pill ${typeFilter === t ? 'active' : ''}`}
+                  aria-pressed={typeFilter === t}
                   onClick={() => setTypeFilter(t)}
                 >
                   {t}
@@ -198,6 +218,7 @@ export default function Dashboard() {
               ))}
               <select
                 className="location-select"
+                aria-label="Filter by location"
                 value={locationFilter}
                 onChange={(e) => setLocationFilter(e.target.value)}
               >
@@ -210,23 +231,26 @@ export default function Dashboard() {
         </div>
 
         {loading ? (
-          <div className="loading">Loading...</div>
+          <BoardSkeleton columns={STATUSES} />
+        ) : applications.length === 0 ? (
+          <EmptyBoard seasonName={activeSeason?.name} onAdd={() => setAddToStatus('Wishlist')} />
+        ) : filteredApps.length === 0 ? (
+          <NoMatches onClear={clearFilters} />
         ) : (
           <Board
             applications={filteredApps}
             statuses={STATUSES}
             onStatusChange={handleStatusChange}
             onSelectApp={setSelectedApp}
-            onAddToColumn={(status) => {
-              setShowAddModal(true);
-            }}
+            onAddToColumn={setAddToStatus}
           />
         )}
       </div>
 
-      {showAddModal && (
+      {addToStatus && (
         <AddApplicationModal
-          onClose={() => setShowAddModal(false)}
+          initialStatus={addToStatus}
+          onClose={() => setAddToStatus(null)}
           onSave={handleAddApplication}
           season={activeSeason}
         />
@@ -235,6 +259,7 @@ export default function Dashboard() {
       {selectedApp && (
         <ApplicationModal
           application={selectedApp}
+          seasonName={activeSeason?.name}
           onClose={() => setSelectedApp(null)}
           onUpdate={handleUpdateApplication}
           onDelete={requestDeleteApplication}

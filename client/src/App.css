@@ -52,3 +52,60 @@ input, select, textarea {
   font-size: 15px;
   background: #F5F0E8;
 }
+
+/* Session check: a small spinner instead of plain text. */
+.auth-loading {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-loading::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e0ddd7;
+  border-top-color: #2D4F3F;
+  border-radius: 50%;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-loading::before {
+    animation: none;
+  }
+}
+
+/* Keyboard focus: a clear ring on every control, shown only for keyboard users. */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #2D4F3F;
+  outline-offset: 2px;
+}
+
+/* Inline SVG icons sit on the text baseline next to their label. */
+.icon-label,
+.btn-delete,
+.reminder-icon,
+.toast-icon,
+.toast-dismiss,
+.modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.search-icon,
+.loc-icon,
+.deadline-icon {
+  flex-shrink: 0;
+}

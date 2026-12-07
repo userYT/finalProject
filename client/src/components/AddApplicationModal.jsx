@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { useToast } from './Toast';
+import useEscape from '../hooks/useEscape';
+import { XIcon } from './Icons';
 import './Modal.css';
 
-export default function AddApplicationModal({ onClose, onSave, season }) {
+export default function AddApplicationModal({ onClose, onSave, season, initialStatus = 'Wishlist' }) {
+  useEscape(onClose);
   const [form, setForm] = useState({
     company: '',
     position: '',
     deadline: '',
-    status: 'Wishlist',
+    status: initialStatus,
     type: 'Internship',
     location: '',
     job_posting_url: '',
@@ -30,10 +33,10 @@ export default function AddApplicationModal({ onClose, onSave, season }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content add-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content add-modal" role="dialog" aria-modal="true" aria-labelledby="add-app-title" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>Add application</h2>
-          <button className="modal-close" onClick={onClose}>&times;</button>
+          <h2 id="add-app-title">Add application</h2>
+          <button className="modal-close" onClick={onClose} aria-label="Close"><XIcon size={18} /></button>
         </div>
         <p className="modal-subtitle">Fields marked * are required. You can add the rest later.</p>
 

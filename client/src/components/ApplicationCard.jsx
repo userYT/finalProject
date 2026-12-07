@@ -1,3 +1,4 @@
+import { PinIcon, ClockIcon } from './Icons';
 import './ApplicationCard.css';
 
 const TYPE_COLORS = {
@@ -51,13 +52,13 @@ export default function ApplicationCard({ app, onClick }) {
         </span>
         {app.location && (
           <span className="app-card-location">
-            <span className="loc-icon">&#9679;</span> {app.location}
+            <PinIcon size={12} className="loc-icon" /> {app.location}
           </span>
         )}
       </div>
       {deadlineText && (
         <div className="app-card-deadline">
-          <span className="deadline-icon">&#9201;</span> {deadlineText}
+          <ClockIcon size={12} className="deadline-icon" /> {deadlineText}
         </div>
       )}
       {(fileCount > 0 || reminderCount > 0 || roundCount > 0) && (

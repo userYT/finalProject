@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import api from '../api';
 import { useToast } from './Toast';
+import useEscape from '../hooks/useEscape';
+import { XIcon, UploadIcon, BellIcon, TrashIcon } from './Icons';
 import './Modal.css';
 
 const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
 
-export default function ApplicationModal({ application, onClose, onUpdate, onDelete, onRefresh }) {
+export default function ApplicationModal({ application, seasonName, onClose, onUpdate, onDelete, onRefresh }) {
+  useEscape(onClose);
   const [status, setStatus] = useState(application.status);
   const [deadline, setDeadline] = useState(application.deadline ? application.deadline.substring(0, 10) : '');
   const [jobUrl, setJobUrl] = useState(application.job_posting_url || '');
@@ -143,20 +146,20 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content detail-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>&times;</button>
+      <div className="modal-content detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" onClick={(e) => e.stopPropagation()}>
+        <button className="modal-close" onClick={onClose} aria-label="Close"><XIcon size={18} /></button>
 
         <div className="detail-header">
           <div className="detail-avatar" style={{ backgroundColor: getAvatarColor(app.company) }}>
             {app.company.charAt(0).toUpperCase()}
           </div>
           <div>
-            <h2 className="detail-company">{app.company}</h2>
+            <h2 id="detail-title" className="detail-company">{app.company}</h2>
             <p className="detail-position">{app.position}</p>
             <div className="detail-tags">
               <span className="detail-tag">{app.type}</span>
               {app.location && <span className="detail-tag">{app.location}</span>}
-              {app.season_id && <span className="detail-tag">Fall 2026</span>}
+              {seasonName && <span className="detail-tag">{seasonName}</span>}
             </div>
           </div>
         </div>
@@ -238,7 +241,7 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
               </div>
             )}
             <label className="upload-btn">
-              <span>&#8593; Upload resume or file</span>
+              <span className="icon-label"><UploadIcon size={15} /> Upload resume or file</span>
               <input type="file" onChange={handleFileUpload} hidden />
             </label>
 
@@ -250,7 +253,7 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
                 {app.reminders.map((rem) => (
                   <div key={rem.id} className={`reminder-item ${rem.is_done ? 'done' : ''}`}>
                     <div className="reminder-content">
-                      <span className="reminder-icon">&#128276;</span>
+                      <span className="reminder-icon"><BellIcon size={15} /></span>
                       <div>
                         <span className="reminder-text">{rem.text}</span>
                         {rem.date && <span className="reminder-date">{new Date(rem.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {daysFromNow(rem.date)}</span>}
@@ -284,7 +287,7 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
 
         <div className="detail-footer">
           <button className="btn-delete" onClick={() => onDelete(app.id)}>
-            &#128465; Delete application
+            <TrashIcon size={15} /> Delete application
           </button>
           <button className="btn-primary" onClick={onClose}>Done</button>
         </div>

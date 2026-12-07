@@ -58,6 +58,16 @@
   background: transparent;
 }
 
+/* The focus ring goes around the whole search box, not the bare input inside it. */
+.search-box input:focus-visible {
+  outline: none;
+}
+
+.search-box:focus-within {
+  border-color: #2D4F3F;
+  box-shadow: 0 0 0 2px rgba(45, 79, 63, 0.15);
+}
+
 .search-box input::placeholder {
   color: #bbb;
 }

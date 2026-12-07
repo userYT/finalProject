@@ -16,9 +16,11 @@ Students often apply to dozens of companies at once. Deadlines end up in email, 
 - **Recruiting seasons.** Applications are grouped by season (for example, Fall 2026 or Spring 2027), because students apply in waves.
 - **This Week.** A section at the top of the dashboard lists deadlines and follow-up reminders due in the next 7 days.
 - **Application details.** Click a card to add notes for each interview round, upload documents (such as the resume version you sent), and set follow-up reminders.
+- **Season summary.** Tiles above the board show how many applications were submitted, how many are interviewing, how many offers came in, and the response rate.
 - **Search and filters.** Search by company, position or location, and filter by type (Internship, New grad, Co-op) and by location.
 - **Accounts.** Register and sign in with email and password, optionally stay signed in, and change your password. Each user can see only their own data.
 - **Responsive layout.** Works on desktop, tablet and phone.
+- **Keyboard friendly.** Escape closes dialogs, Enter opens a card, Space picks a card up to move it with the arrow keys.
 
 ## How Fika differs from similar apps
 
