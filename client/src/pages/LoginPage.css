@@ -99,7 +99,7 @@
   background: transparent;
   font-size: 15px;
   font-weight: 500;
-  color: #888;
+  color: #6b6b6b;
   cursor: pointer;
   border-radius: 8px;
   transition: all 0.2s;
@@ -144,7 +144,7 @@
 }
 
 .form-group input::placeholder {
-  color: #bbb;
+  color: #8a8a8a;
 }
 
 .login-error {
@@ -197,8 +197,18 @@
     display: none;
   }
 
+  /* Keep the feature list left-aligned (icons in one column) inside a centred block. */
   .login-features {
-    align-items: center;
+    align-items: flex-start;
+    text-align: left;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+
+  .login-right {
+    width: 100%;
+    display: flex;
+    justify-content: center;
   }
 
   .login-card {

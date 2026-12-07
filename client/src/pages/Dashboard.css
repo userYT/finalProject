@@ -29,7 +29,7 @@
 
 .app-count {
   font-size: 14px;
-  color: #999;
+  color: #6b6b6b;
 }
 
 .board-filters {
@@ -69,12 +69,12 @@
 }
 
 .search-box input::placeholder {
-  color: #bbb;
+  color: #8a8a8a;
 }
 
 .search-icon {
   font-size: 14px;
-  color: #999;
+  color: #8a8a8a;
 }
 
 .filter-pills {
@@ -118,7 +118,7 @@
 .loading {
   text-align: center;
   padding: 60px;
-  color: #999;
+  color: #6b6b6b;
   font-size: 16px;
 }
 

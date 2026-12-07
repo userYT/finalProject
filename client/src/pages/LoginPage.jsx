@@ -77,7 +77,7 @@ export default function LoginPage() {
           One board.
         </h1>
         <p className="login-subtext">
-          Track deadlines, online assessments and interviews<br />
+          Track deadlines, online assessments and interviews{' '}<br />
           for the whole recruiting season. Free, with no setup.
         </p>
         <div className="login-features">

@@ -22,7 +22,7 @@
 
 .this-week-summary {
   font-size: 14px;
-  color: #888;
+  color: #6b6b6b;
 }
 
 .this-week-cards {
@@ -116,7 +116,7 @@
 
 .week-card-until {
   font-size: 12px;
-  color: #999;
+  color: #6b6b6b;
 }
 
 @media (max-width: 768px) {

@@ -35,7 +35,7 @@
 
 .column-count {
   font-size: 13px;
-  color: #999;
+  color: #6b6b6b;
   margin-left: 2px;
 }
 
@@ -46,7 +46,7 @@
   border: 1px dashed #d4cfc5;
   border-radius: 6px;
   background: transparent;
-  color: #999;
+  color: #8a8a8a;
   font-size: 16px;
   cursor: pointer;
   display: flex;
@@ -78,12 +78,17 @@
   opacity: 0.9;
 }
 
+/* Phones: one column at a time with the next one peeking in, and swipes
+   snap to a column instead of stopping half-way between two. */
 @media (max-width: 768px) {
   .board {
     gap: 12px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 2px;
   }
 
   .board-column {
-    min-width: 200px;
+    min-width: min(80vw, 300px);
+    scroll-snap-align: start;
   }
 }
