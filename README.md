@@ -12,15 +12,16 @@ Students often apply to dozens of companies at once. Deadlines end up in email, 
 
 ## Features
 
-- **Kanban board.** Columns are Wishlist, Applied, OA / Assessment, Interviewing, Offer and Rejected. Drag a card to another column to change its status; the change is saved right away.
+- **Kanban board.** Columns are Wishlist, Applied, OA / Assessment, Interviewing, Offer and Rejected. Drag a card to another column to change its status; the board updates at once and saves in the background (if saving fails, the card moves back).
+- **Dates that say how soon.** Cards show the date that matters for their stage (Apply by, OA due, Interview, Decide by) and how far away it is, such as "In 3 days". Dates turn amber within a week and red within 2 days or when overdue.
 - **Recruiting seasons.** Applications are grouped by season (for example, Fall 2026 or Spring 2027), because students apply in waves.
-- **This Week.** A section at the top of the dashboard lists deadlines and follow-up reminders due in the next 7 days.
-- **Application details.** Click a card to add notes for each interview round, upload documents (such as the resume version you sent), and set follow-up reminders.
-- **Season summary.** Tiles above the board show how many applications were submitted, how many are interviewing, how many offers came in, and the response rate.
+- **This Week.** A section at the top of the dashboard lists deadlines, interviews and follow-up reminders due in the next 7 days, sorted by urgency, with overdue reminders kept on the list.
+- **Application details.** Click a card to move it along a stage bar (Wishlist → Applied → OA → Interview → Offer, or mark it rejected), edit the date and job posting link, keep notes for each interview round on a timeline, upload and download documents (such as the resume version you sent), and set follow-up reminders.
+- **Season summary.** A strip above the board shows how many applications were submitted, how many are interviewing, how many offers came in, and the response rate.
 - **Search and filters.** Search by company, position or location, and filter by type (Internship, New grad, Co-op) and by location.
-- **Accounts.** Register and sign in with email and password, optionally stay signed in, and change your password. Each user can see only their own data.
-- **Responsive layout.** Works on desktop, tablet and phone.
-- **Keyboard friendly.** Escape closes dialogs, Enter opens a card, Space picks a card up to move it with the arrow keys.
+- **Accounts.** Register and sign in with email and password, optionally stay signed in, and change your password or sign out from the account menu. Each user can see only their own data.
+- **Responsive layout.** On desktop all six columns fit on screen. On phones the board becomes one vertical page with a section per stage, and dialogs open as bottom sheets with the Save button always in reach.
+- **Accessible.** Text meets WCAG AA contrast, every control has a visible focus ring, Escape closes the top dialog, Enter opens a card, and Space picks a card up to move it with the arrow keys.
 
 ## How Fika differs from similar apps
 
@@ -36,7 +37,8 @@ Students often apply to dozens of companies at once. Deadlines end up in email, 
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 19, Vite, React Router, `@hello-pangea/dnd` (drag and drop), Axios |
+| Frontend | React 19, Vite, React Router, `@hello-pangea/dnd` (drag and drop), Axios, Inter (bundled font) |
+| Styling | Plain CSS with a shared set of design tokens (CSS variables) in `index.css` |
 | Backend | Node.js, Express 5 (REST API) |
 | Database | PostgreSQL (`pg`) |
 | Auth | bcrypt password hashing, JWT, rate limiting (see [AUTH.md](AUTH.md)) |
@@ -48,8 +50,12 @@ Students often apply to dozens of companies at once. Deadlines end up in email, 
 ```
 client/                React frontend (Vite)
   src/pages/           LoginPage, Dashboard
-  src/components/      Board, ApplicationCard, ThisWeek, modals, Toast, Navbar
+  src/components/      Board, ApplicationCard, ThisWeek, BoardStats, modals, Toast, Navbar
   src/context/         AuthContext (token storage and session checks)
+  src/hooks/           useEscape (dialog stack), useMediaQuery
+  src/utils/dates.js   Time-zone-safe date parsing and "In 3 days" labels
+  src/stages.js        Stage names, colors and date labels
+  src/index.css        Design tokens and shared button, input and dialog styles
   src/api.js           Axios instance; attaches the token and handles 401s
 server/                Express backend
   routes/              auth, seasons, applications, documents
@@ -120,5 +126,7 @@ We ran a heuristic evaluation of our prototype in class and revised the interfac
 - Native browser `alert`, `confirm` and `prompt` dialogs were replaced with in-app confirmation and input modals that match the app's style.
 - Toast notifications now report successes and errors, so users can see what each action did (visibility of system status).
 - Deleting an application now shows a toast with an **Undo** option (user control and freedom, error recovery).
+
+Later rounds added empty states, a loading skeleton, the season summary, keyboard and screen-reader support, a phone layout, and a full visual redesign: a shared design system, color used only for stage and urgency, a stage bar in the details view, and dates that show how soon they are.
 
 The full design rationale and every evaluation finding are in [DESIGN.md](DESIGN.md).
