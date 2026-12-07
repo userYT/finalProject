@@ -11,7 +11,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import PromptModal from '../components/PromptModal';
 import './Dashboard.css';
 
-const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer'];
+const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
 
 export default function Dashboard() {
   const { user } = useAuth();

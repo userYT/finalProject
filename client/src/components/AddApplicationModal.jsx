@@ -79,6 +79,7 @@ export default function AddApplicationModal({ onClose, onSave, season }) {
                 <option>OA / Assessment</option>
                 <option>Interviewing</option>
                 <option>Offer</option>
+                <option>Rejected</option>
               </select>
             </div>
           </div>

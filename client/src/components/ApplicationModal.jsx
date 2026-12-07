@@ -3,7 +3,7 @@ import api from '../api';
 import { useToast } from './Toast';
 import './Modal.css';
 
-const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer'];
+const STATUSES = ['Wishlist', 'Applied', 'OA / Assessment', 'Interviewing', 'Offer', 'Rejected'];
 
 export default function ApplicationModal({ application, onClose, onUpdate, onDelete, onRefresh }) {
   const [status, setStatus] = useState(application.status);
@@ -125,6 +125,7 @@ export default function ApplicationModal({ application, onClose, onUpdate, onDel
     if (status === 'Interviewing') return 'TECHNICAL INTERVIEW';
     if (status === 'OA / Assessment') return 'OA DUE';
     if (status === 'Offer') return 'DECIDE BY';
+    if (status === 'Rejected') return 'DATE';
     return 'APPLY BY';
   };
 

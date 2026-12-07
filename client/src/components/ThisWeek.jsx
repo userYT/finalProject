@@ -11,6 +11,8 @@ export default function ThisWeek({ applications, onSelectApp }) {
     const result = [];
 
     applications.forEach((app) => {
+      // Rejected applications need no action, so they never appear in This Week.
+      if (app.status === 'Rejected') return;
       if (app.deadline) {
         const d = new Date(app.deadline);
         if (d >= today && d <= nextWeek) {

@@ -11,7 +11,8 @@ export default function ApplicationCard({ app, onClick }) {
   const typeStyle = TYPE_COLORS[app.type] || { bg: '#f3f4f6', text: '#374151' };
 
   const getDeadlineText = () => {
-    if (!app.deadline) return null;
+    // A rejected application has nothing left to do, so its date is not shown.
+    if (!app.deadline || app.status === 'Rejected') return null;
     const d = new Date(app.deadline);
     const today = new Date();
     today.setHours(0, 0, 0, 0);

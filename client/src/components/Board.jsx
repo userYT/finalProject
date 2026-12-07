@@ -8,6 +8,7 @@ const STATUS_COLORS = {
   'OA / Assessment': '#8b5cf6',
   'Interviewing': '#f59e0b',
   'Offer': '#22c55e',
+  'Rejected': '#ef4444',
 };
 
 export default function Board({ applications, statuses, onStatusChange, onSelectApp, onAddToColumn }) {
